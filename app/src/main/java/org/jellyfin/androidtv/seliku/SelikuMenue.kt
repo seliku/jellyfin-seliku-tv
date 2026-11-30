@@ -187,6 +187,10 @@ object SelikuEinstellungen {
 
 	@JvmStatic fun untertitelNachladen(c: Context) = prefs(c).getBoolean("untertitel_nachladen", true)
 	fun untertitelNachladen(c: Context, an: Boolean) = prefs(c).edit().putBoolean("untertitel_nachladen", an).apply()
+	// ASS/SSA-Untertitel zeigt der Player selbst (einfache Schrift), statt sie vom Server ins Bild brennen zu lassen:
+	// sonst wird jede Folge mit ASS-Untertiteln (auch nur «forced») umgewandelt und startet langsam
+	@JvmStatic fun assDirekt(c: Context) = prefs(c).getBoolean("ass_direkt", true)
+	fun assDirekt(c: Context, an: Boolean) = prefs(c).edit().putBoolean("ass_direkt", an).apply()
 }
 
 /**

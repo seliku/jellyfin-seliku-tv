@@ -187,6 +187,8 @@
 	<string name="seliku_set_keep_awake">Fernseher nur bei Wiedergabe wach</string>
 	<string name="seliku_set_keep_awake_desc">Solange Film, Musik, Podcast oder Radio läuft – sonst darf er schlafen</string>
 	<string name="seliku_set_subtitles_later">Untertitel nachladen</string>
+	<string name="seliku_set_ass_direct">Untertitel ohne Umwandlung</string>
+	<string name="seliku_set_ass_direct_desc">Gestaltete Untertitel (ASS) zeigt der Fernseher selbst in einfacher Schrift. Folgen starten sofort, statt dass der Server die Untertitel ins Bild rechnet.</string>
 	<string name="seliku_set_subtitles_later_desc">Filme starten sofort, Untertitel kommen nach</string>
 	<string name="seliku_set_group_series">Serien</string>
 	<string name="seliku_set_theme_music">Titelmusik</string>

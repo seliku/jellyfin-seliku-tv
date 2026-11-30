@@ -673,7 +673,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mFragment != null) mFragment.updateDisplay();
 
         if (mVideoManager != null) {
-            mVideoManager.setMediaStreamInfo(api.getValue(), response);
+            // Seliku: Fortsetzen-Stelle gleich mitgeben, kein nachträglicher Sprung
+            boolean direkt = !isLiveTv() && position > 0;
+            mVideoManager.setMediaStreamInfo(api.getValue(), response, direkt ? position : 0);
+            if (direkt) mStartPosition = 0;
         }
 
         PlaybackControllerHelperKt.applyMediaSegments(this, item, () -> {

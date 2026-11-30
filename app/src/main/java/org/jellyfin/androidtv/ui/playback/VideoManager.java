@@ -382,6 +382,12 @@ public class VideoManager {
     }
 
     public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo) {
+        setMediaStreamInfo(api, streamInfo, 0);
+    }
+
+    // Seliku: startMs = Fortsetzen-Stelle. Der Player lädt gleich ab dort, statt erst ab 0 zu starten und dann zu springen
+    // (bei Umwandlung startete der Server sonst mehrmals neu)
+    public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo, long startMs) {
         String path = streamInfo.getMediaUrl();
         if (path == null) {
             Timber.w("Video path is null cannot continue");
@@ -420,7 +426,7 @@ public class VideoManager {
             final int generation = ++untertitelGeneration;
             if (subtitleConfigurations.isEmpty() || !SelikuEinstellungen.untertitelNachladen(mActivity)) {
                 untertitelLaden = false;
-                mExoPlayer.setMediaItem(mediaItem);
+                mExoPlayer.setMediaItem(mediaItem, startMs);
                 mExoPlayer.prepare();
                 return;
             }
@@ -431,7 +437,7 @@ public class VideoManager {
                 if (generation != untertitelGeneration || gestartet[0] || mExoPlayer == null) return;
                 gestartet[0] = true;
                 Timber.i("Seliku: Untertitel noch nicht bereit, Film startet ohne");
-                mExoPlayer.setMediaItem(ohneUntertitel);
+                mExoPlayer.setMediaItem(ohneUntertitel, startMs);
                 mExoPlayer.prepare();
             };
             mHandler.postDelayed(ohneStarten, 2000);
@@ -450,7 +456,7 @@ public class VideoManager {
                         if (!gestartet[0]) {
                             gestartet[0] = true;
                             mHandler.removeCallbacks(ohneStarten);
-                            mExoPlayer.setMediaItem(mitUntertiteln);
+                            mExoPlayer.setMediaItem(mitUntertiteln, startMs);
                             mExoPlayer.prepare();
                         } else if (!bereit.isEmpty()) {
                             long position = mExoPlayer.getCurrentPosition();

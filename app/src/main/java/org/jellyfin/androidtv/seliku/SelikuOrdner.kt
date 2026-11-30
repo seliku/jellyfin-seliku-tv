@@ -202,6 +202,7 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var netflix by remember(stand) { mutableStateOf(SelikuEinstellungen.netflixKacheln(context)) }
 	var musik by remember(stand) { mutableStateOf(SelikuEinstellungen.titelmusik(context)) }
 	var nachladen by remember(stand) { mutableStateOf(SelikuEinstellungen.untertitelNachladen(context)) }
+	var assDirekt by remember(stand) { mutableStateOf(SelikuEinstellungen.assDirekt(context)) }
 	var ausschnitt by remember(stand) { mutableStateOf(SelikuEinstellungen.ausschnittOhneTrailer(context)) }
 	var wach by remember(stand) { mutableStateOf(SelikuEinstellungen.nurBeiWiedergabeWach(context)) }
 	val userPrefs = remember { org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.preference.UserPreferences>(org.jellyfin.androidtv.preference.UserPreferences::class.java) }
@@ -315,6 +316,9 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		},
 		EinstellungsEintrag.Schalter("untertitel", umfang = "untertitel_nachladen", stringResource(R.string.seliku_set_subtitles_later), stringResource(R.string.seliku_set_subtitles_later_desc), nachladen) {
 			nachladen = !nachladen; SelikuEinstellungen.untertitelNachladen(context, nachladen); gesetzt("untertitel_nachladen")
+		},
+		EinstellungsEintrag.Schalter("assdirekt", umfang = "ass_direkt", stringResource(R.string.seliku_set_ass_direct), stringResource(R.string.seliku_set_ass_direct_desc), assDirekt) {
+			assDirekt = !assDirekt; SelikuEinstellungen.assDirekt(context, assDirekt); gesetzt("ass_direkt")
 		},
 
 		EinstellungsEintrag.Gruppe(stringResource(R.string.seliku_set_group_series)),

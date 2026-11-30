@@ -187,6 +187,8 @@
 	<string name="seliku_set_keep_awake">TV stays on only while playing</string>
 	<string name="seliku_set_keep_awake_desc">Movie, music, podcast or radio running – otherwise the TV may sleep</string>
 	<string name="seliku_set_subtitles_later">Load subtitles later</string>
+	<string name="seliku_set_ass_direct">Subtitles without transcoding</string>
+	<string name="seliku_set_ass_direct_desc">The TV shows styled (ASS) subtitles itself in plain text. Episodes start right away instead of the server burning subtitles into the picture.</string>
 	<string name="seliku_set_subtitles_later_desc">Movies start right away, subtitles follow</string>
 	<string name="seliku_set_group_series">Series</string>
 	<string name="seliku_set_theme_music">Theme music</string>
