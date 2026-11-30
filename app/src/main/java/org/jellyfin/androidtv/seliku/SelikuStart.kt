@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.seliku
 
 import androidx.compose.foundation.layout.Box
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -105,6 +106,18 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 			reihen = gemerkt.map { r -> StartReihe(r.titel, r.items, r.loeschdatum.mapNotNull { (k, v) -> runCatching { java.util.UUID.fromString(k) to v }.getOrNull() }.toMap(),
 				runCatching { StartArt.valueOf(r.art) }.getOrDefault(StartArt.ANDERE)) }
 			Timber.i("Startseite: %d gemerkte Reihen gezeigt", gemerkt.size)
+		}
+	}
+	// Zurück vom Player: Die App lädt beim Zurückkommen sofort, der Server hat den Stopp (gesehen, Position, nächste Folge)
+	// dann oft noch nicht verbucht. Darum nach 3 und nach 10 Sekunden nochmals laden, sonst stimmt «Weiterschauen» erst Minuten später.
+	val lebenszyklus = androidx.lifecycle.compose.LocalLifecycleOwner.current
+	LaunchedEffect(lebenszyklus) {
+		lebenszyklus.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+			val nr = Abspielen.wiedergaben
+			if (nr == 0 || vm.wahl["start-nachgeladen"] == nr) return@repeatOnLifecycle
+			vm.wahl["start-nachgeladen"] = nr
+			kotlinx.coroutines.delay(3_000); vm.datenStand++
+			kotlinx.coroutines.delay(7_000); vm.datenStand++
 		}
 	}
 	LaunchedEffect(vm.datenStand) {

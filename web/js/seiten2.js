@@ -17,12 +17,26 @@ const merk = { suche: '' };
 export function suche(el) {
 	const feld = h('input', { type: 'search', placeholder: 'Filme, Serien, Musik, Sender …', value: merk.suche });
 	const erg = h('div'); let zeit_, nr = 0;
-	el.append(h('div', { class: 'suchfeld' }, feld), erg);
+	// Sprachsuche über die Spracherkennung des Browsers (Chrome, Edge, Safari); abschaltbar
+	const Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition;
+	let mikro = null;
+	if (Erkennung && E.an('sprachsuche')) {
+		let erk = null;
+		mikro = h('button', { class: 'pille mikro', title: 'Sprechen', onclick: () => {
+			if (erk) { erk.stop(); return; }
+			erk = new Erkennung(); erk.lang = navigator.language || 'de-CH'; erk.interimResults = true;
+			erk.onresult = (e) => { feld.value = [...e.results].map(r => r[0].transcript).join(''); clearTimeout(zeit_); zeit_ = setTimeout(los, e.results[e.results.length - 1].isFinal ? 0 : 450); };
+			erk.onerror = (e) => { if (e.error === 'not-allowed') meldung('Kein Zugriff auf das Mikrofon'); else if (e.error !== 'no-speech' && e.error !== 'aborted') meldung('Spracheingabe nicht möglich'); };
+			erk.onend = () => { erk = null; mikro.classList.remove('an'); };
+			mikro.classList.add('an'); erk.start();
+		} }, '🎤');
+	}
+	el.append(h('div', { class: 'suchfeld' }, feld, mikro), erg);
 	const los = async () => {
 		const t = feld.value.trim(); merk.suche = feld.value; const n = ++nr;
 		if (t.length < 2) { erg.replaceChildren(); return; }
 		erg.replaceChildren(h('div', { class: 'hinweis' }, 'Suche läuft …'));
-		const [j, s] = await Promise.all([D.sicher(D.suche(t)), S.seerr.verbunden ? D.sicher(S.suche(t).then(l => l.filter(x => x.zustand !== 'ANSEHEN'))) : []]);
+		const [j, s] = await Promise.all([D.sicher(D.suche(t, E.an('ungefaehre_suche'))), S.seerr.verbunden ? D.sicher(S.suche(t).then(l => l.filter(x => x.zustand !== 'ANSEHEN'))) : []]);
 		if (n !== nr) return;
 		const g = (typ) => j.filter(i => i.Type === typ);
 		const r = [reihe('Filme', g('Movie'), i => kachel(i, 'poster', oeffnen)), reihe('Serien', g('Series'), i => kachel(i, 'poster', oeffnen)),

@@ -698,7 +698,39 @@ class SelikuDaten(private val api: ApiClient) {
 		(abfrage(false) + abfrage(true)).distinctBy { it.id }.let { if (beliebteste) it.take(10) else it }
 	}
 
-	suspend fun suche(text: String): List<BaseItemDto> = io {
+	// Film- und Serientitel für die ungefähre Suche (nur Name, Art, Jahr), 30 Minuten gemerkt
+	@Volatile private var namen: Pair<Long, List<BaseItemDto>>? = null
+	private suspend fun namenListe(): List<BaseItemDto> {
+		namen?.let { (zeit, liste) -> if (System.currentTimeMillis() - zeit < 30 * 60_000L) return liste }
+		val liste = api.itemsApi.getItems(
+			recursive = true,
+			includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+			fields = setOf(org.jellyfin.sdk.model.api.ItemFields.ORIGINAL_TITLE),
+			enableImages = false,
+			enableUserData = false,
+		).content.items
+		namen = System.currentTimeMillis() to liste
+		return liste
+	}
+
+	/** Suche wie am TV: Jellyfin (Titel enthält den Text), dazu – wenn [ungefaehr] – Titel mit Tippfehlern (siehe [Ungefaehr]). */
+	suspend fun suche(text: String, ungefaehr: Boolean = false): List<BaseItemDto> = io {
+		val genau = sucheGenau(text)
+		if (!ungefaehr || Ungefaehr.normal(text).length < 3) return@io genau
+		val schon = genau.map { it.id }.toSet()
+		val dazu = runCatching { namenListe() }.getOrDefault(emptyList())
+			.asSequence()
+			.filter { it.id !in schon }
+			.map { it to maxOf(Ungefaehr.punkte(text, it.name.orEmpty()), Ungefaehr.punkte(text, it.originalTitle.orEmpty())) }
+			.filter { it.second >= 0.82 }
+			.sortedByDescending { it.second }
+			.take(30).map { it.first.id }.toList()
+		if (dazu.isEmpty()) return@io genau
+		val voll = api.itemsApi.getItems(ids = dazu, fields = felder, enableUserData = true).content.items
+		genau + dazu.mapNotNull { id -> voll.firstOrNull { it.id == id } }
+	}
+
+	private suspend fun sucheGenau(text: String): List<BaseItemDto> = io {
 		api.itemsApi.getItems(
 			searchTerm = text,
 			recursive = true,

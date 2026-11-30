@@ -179,9 +179,15 @@ class Abspielen(
 	private val daten: SelikuDaten by org.koin.java.KoinJavaComponent.inject(SelikuDaten::class.java)
 	private val api: ApiClient by org.koin.java.KoinJavaComponent.inject(ApiClient::class.java)
 
+	companion object {
+		/** Zählt gestartete Wiedergaben: die Startseite lädt danach nochmals nach (der Server braucht nach dem Stopp einen Moment). */
+		@Volatile var wiedergaben = 0
+	}
+
 	/** Startet ein Video dort, wo man aufgehört hat (vonVorn = false), mit den folgenden Folgen in der Warteschlange. */
 	fun video(context: Context, item: BaseItemDto, vonVorn: Boolean = false) {
 		RadioSpieler.stoppen()
+		wiedergaben++
 		// Wer wieder schaut, will die Serie/den Film auch wieder in «Weiterschauen»
 		kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { daten.wiederAufnehmen(item) } }
 		GeraetVerlauf.merken(context, item)
@@ -214,6 +220,7 @@ class Abspielen(
 	}
 
 	fun zufall(context: Context, item: BaseItemDto) {
+		wiedergaben++
 		playbackHelper.getItemsToPlay(context, item, false, true, object : Response<List<BaseItemDto>>() {
 			override fun onResponse(response: List<BaseItemDto>) {
 				// «Nächste Folge automatisch» aus: eine zufällige Folge, nicht die ganze Serie hintereinander (S 08.11.)

@@ -1,6 +1,7 @@
 // Datenlogik wie in der TV-App (SelikuDaten.kt): gleiche Abfragen, gleiche Regeln, gleiche Speicher im Konto,
 // damit Fernseher, Handy und Web dasselbe zeigen.
 import { api, sitzung, gid } from './api.js';
+import * as U from './ungefaehr.js';
 
 const FELDER = 'Overview,PrimaryImageAspectRatio,Genres,ChildCount,DateCreated,MediaSourceCount,Taglines,ProviderIds';
 const items = (params) => api('/Items', { params: { fields: FELDER, enableUserData: true, ...params } }).then(r => r.Items || []);
@@ -138,7 +139,26 @@ export const SORTIERUNGEN = [
 	{ k: 'BEWERTUNG', titel: 'Bewertung', nach: 'CommunityRating,SortName', reihenfolge: 'Descending' },
 	{ k: 'ZULETZT', titel: 'Zuletzt gesehen', nach: 'DatePlayed,SortName', reihenfolge: 'Descending' },
 ];
-export const suche = (t) => items({ searchTerm: t, recursive: true, limit: 80, includeItemTypes: 'Movie,Series,Episode,MusicArtist,MusicAlbum,Audio,TvChannel' });
+const sucheGenau = (t) => items({ searchTerm: t, recursive: true, limit: 80, includeItemTypes: 'Movie,Series,Episode,MusicArtist,MusicAlbum,Audio,TvChannel' });
+// Film- und Serientitel für die ungefähre Suche (nur Name, Art, Jahr), 30 Minuten gemerkt
+let namen = null;
+const namenListe = async () => {
+	if (namen && Date.now() - namen.zeit < 30 * 60000) return namen.liste;
+	const r = await api('/Items', { params: { userId: uid(), recursive: true, includeItemTypes: 'Movie,Series', fields: 'OriginalTitle', enableImages: false, enableUserData: false } });
+	namen = { zeit: Date.now(), liste: r.Items || [] }; return namen.liste;
+};
+/** Suche: Jellyfin (Titel enthält den Text), dazu – wenn ungefaehr – Titel mit Tippfehlern (siehe ungefaehr.js). */
+export const suche = async (t, ungefaehr = false) => {
+	const genau = await sucheGenau(t);
+	if (!ungefaehr || U.normal(t).length < 3) return genau;
+	const schon = new Set(genau.map(i => i.Id));
+	const dazu = (await namenListe().catch(() => [])).filter(i => !schon.has(i.Id))
+		.map(i => [i, Math.max(U.punkte(t, i.Name), U.punkte(t, i.OriginalTitle))]).filter(x => x[1] >= 0.82)
+		.sort((a, b) => b[1] - a[1]).slice(0, 30).map(x => x[0].Id);
+	if (!dazu.length) return genau;
+	const voll = await items({ ids: dazu.join(',') });
+	return genau.concat(dazu.map(id => voll.find(i => i.Id === id)).filter(Boolean));
+};
 export const ordnerInhalt = (id) => items({ parentId: id, sortBy: 'IsFolder,SortName', sortOrder: 'Descending,Ascending' });
 
 // ── Aktionen ──

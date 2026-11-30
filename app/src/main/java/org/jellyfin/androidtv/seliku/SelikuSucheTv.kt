@@ -53,6 +53,15 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
+import android.widget.Toast
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import org.jellyfin.androidtv.util.speech.SpeechRecognizerStatus
+import org.jellyfin.androidtv.util.speech.rememberSpeechRecognizer
+import org.jellyfin.androidtv.util.speech.rememberSpeechRecognizerAvailability
 
 /** Suche: Eingabefeld oben, Treffer nach Art in Reihen. */
 @Composable
@@ -69,6 +78,22 @@ fun SuchSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 	val feld = remember { FocusRequester() }
 
 	LaunchedEffect(Unit) { if (text.isEmpty()) runCatching { feld.requestFocus() } }
+	// Sprachsuche: Mikrofon-Knopf neben dem Feld (abschaltbar), nur wenn das Gerät eine Spracherkennung hat
+	val sprache = remember { SelikuEinstellungen.sprachsuche(context) } && rememberSpeechRecognizerAvailability()
+	val erkennung = rememberSpeechRecognizer(
+		onResult = { text = it },
+		onPartialResult = { text = it },
+		onError = { status ->
+			val meldung = when (status) {
+				is SpeechRecognizerStatus.Error -> R.string.speech_error_unknown
+				is SpeechRecognizerStatus.PermissionDenied -> if (!status.canRequest) R.string.speech_error_no_permission else null
+				SpeechRecognizerStatus.Unavailable -> R.string.speech_error_unavailable
+				else -> null
+			}
+			if (meldung != null) Toast.makeText(context, context.getString(meldung), Toast.LENGTH_LONG).show()
+		},
+	)
+	val hoert = erkennung.status is SpeechRecognizerStatus.Listening
 	// Seerr verbunden: die Suche findet auch, was noch fehlt (gemischt, mit derselben Markierung wie im Katalog)
 	val seerr = koinInject<SeerrDaten>()
 	val mitSeerr = remember { SeerrVerbindung.verbunden(context) }
@@ -85,7 +110,7 @@ fun SuchSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 		if (text.trim().length < 2) { treffer = emptyList(); return@LaunchedEffect }
 		delay(450)
 		sucht = true
-		treffer = runCatching { daten.suche(text.trim()) }.onFailure { Timber.w(it, "Suche") }.getOrDefault(emptyList())
+		treffer = runCatching { daten.suche(text.trim(), SelikuEinstellungen.ungefaehreSuche(context)) }.onFailure { Timber.w(it, "Suche") }.getOrDefault(emptyList())
 		vm.wahl["suche|treffer"] = treffer
 		sucht = false
 	}
@@ -100,11 +125,16 @@ fun SuchSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 		stringResource(R.string.seliku_tracks) to setOf(BaseItemKind.AUDIO),
 	)
 
-	LazyColumn(state = vm.liste(seite), contentPadding = PaddingValues(bottom = 40.dp), modifier = Modifier.fillMaxSize().background(Farben.Hintergrund)) {
+	LazyColumn(state = vm.liste(seite), contentPadding = PaddingValues(bottom = 40.dp), modifier = Modifier.fillMaxSize().background(Farben.Hintergrund).onPreviewKeyEvent { e ->
+		// Such-Taste der Fernbedienung startet die Spracheingabe
+		if (sprache && e.key == Key.Search && e.type == KeyEventType.KeyUp) { if (hoert) erkennung.stopListening() else erkennung.startListening(); true }
+		else if (sprache && e.key == Key.Search) true else false
+	}) {
 		item {
 			Column(Modifier.padding(start = 48.dp, top = 32.dp, end = 48.dp, bottom = 20.dp)) {
 				Text(stringResource(R.string.seliku_search), style = Schrift.Titel)
 				Spacer(Modifier.height(14.dp))
+				Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
 				Box(
 					Modifier.width(620.dp)
 						.border(2.dp, if (feldFokus) Farben.Akzent else Farben.FlaecheHell, RoundedCornerShape(10.dp))
@@ -122,6 +152,14 @@ fun SuchSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 						keyboardActions = KeyboardActions(onSearch = { }),
 						modifier = Modifier.fillMaxWidth().focusRequester(feld).onFocusChanged { feldFokus = it.isFocused },
 					)
+				}
+				if (sprache) Knopf(
+					stringResource(if (hoert) R.string.seliku_search_listening else R.string.seliku_search_voice),
+					symbol = "🎤",
+					aktiv = hoert,
+					onClick = { if (hoert) erkennung.stopListening() else erkennung.startListening() },
+					modifier = Modifier.onFocusChanged { if (!it.isFocused && hoert) erkennung.stopListening() },
+				)
 				}
 				if (sucht) { Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.seliku_searching), style = Schrift.Leise) }
 				else if (text.trim().length >= 2 && treffer.isEmpty() && seerrTreffer.isEmpty()) { Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.seliku_nothing_found), style = Schrift.Leise) }

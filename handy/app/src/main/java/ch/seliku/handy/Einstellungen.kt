@@ -41,6 +41,8 @@ object Einstellungen {
 		Schalter("tomaten", "Rotten Tomatoes", "Kritikerwert neben dem Titel", true, true, "Inhalte"),
 		Schalter("loeschen", "Löschen erlauben", "«Löschen» im Titelmenü (wenn das Konto darf)", true, true, "Inhalte"),
 		Schalter("sender_gruppen", "Sender gruppieren", "Live-TV nach Sprachblöcken (1–99, 100–199 …)", true, true, "Inhalte"),
+		Schalter("sprachsuche", "Sprachsuche", "Mikrofon-Knopf in der Suche", true, true, "Inhalte"),
+		Schalter("ungefaehre_suche", "Ungefähre Suche", "Findet auch Titel mit Tippfehlern oder falsch verstandener Spracheingabe", true, true, "Inhalte"),
 		Schalter("aufnahmen_unter_livetv", "Aufnahmen unter Live-TV", "Kein eigener Punkt für Aufnahmen", true, true, "Inhalte"),
 		Schalter("musik_favoriten", "Musik-Favoriten", "«Deine Favoriten» oben in der Musik", true, true, "Musik"),
 		Schalter("endlos_musik", "Endlos-Musik", "Nach dem letzten Titel passende Musik weiterspielen", true, true, "Musik"),

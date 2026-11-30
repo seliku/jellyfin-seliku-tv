@@ -291,6 +291,12 @@
 	<string name="seliku_read_more">Weiterlesen</string>
 	<string name="seliku_set_channel_groups">Sender gruppieren</string>
 	<string name="seliku_set_channel_groups_desc">Reiter je Senderblock (1–99, 100–199 …), z. B. einer pro Sprache. Links/Rechts im Player bleibt im Block.</string>
+	<string name="seliku_set_voice_search">Sprachsuche</string>
+	<string name="seliku_set_voice_search_desc">Mikrofon-Knopf in der Suche. Nutzt die Spracherkennung des Geräts; startet auch mit der Such-Taste der Fernbedienung.</string>
+	<string name="seliku_set_fuzzy_search">Ungefähre Suche</string>
+	<string name="seliku_set_fuzzy_search_desc">Findet auch Titel mit Tippfehlern, ohne Leerzeichen oder falsch verstandener Spracheingabe.</string>
+	<string name="seliku_search_voice">Sprechen</string>
+	<string name="seliku_search_listening">Hört zu …</string>
 	<string name="seliku_channel_block">Sender %1$d–%2$d</string>
 	<string name="seliku_channel_block_other">Weitere Sender</string>
 	<plurals name="seliku_channel_count">

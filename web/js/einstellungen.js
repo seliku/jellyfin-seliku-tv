@@ -18,6 +18,8 @@ export const SCHALTER = [
 	['tomaten', 'Rotten Tomatoes', 'Kritikerwert neben dem Titel', true, true, 'Inhalte'],
 	['loeschen', 'Löschen erlauben', '«Löschen» im Titelmenü (wenn das Konto darf)', true, true, 'Inhalte'],
 	['sender_gruppen', 'Sender gruppieren', 'Live-TV nach Sprachblöcken (1–99, 100–199 …)', true, true, 'Inhalte'],
+	['sprachsuche', 'Sprachsuche', 'Mikrofon-Knopf in der Suche (wenn der Browser es kann)', true, true, 'Inhalte'],
+	['ungefaehre_suche', 'Ungefähre Suche', 'Findet auch Titel mit Tippfehlern oder falsch verstandener Spracheingabe', true, true, 'Inhalte'],
 ].map(([k, titel, text, vorgabe, alle, gruppe]) => ({ k, titel, text, vorgabe, alle, gruppe }));
 
 const lokal = () => JSON.parse(localStorage.getItem('seliku-einstellungen') || '{}');

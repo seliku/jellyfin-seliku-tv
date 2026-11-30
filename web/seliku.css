@@ -120,7 +120,10 @@ main { margin-left: var(--leiste); min-height: 100vh; padding-bottom: 60px; }
 .zeile .leise { color: var(--leise); font-size: 12px; }
 input[type=text], input[type=password], input[type=search] { background: var(--flaeche); border: 1px solid var(--flaeche-hell); color: var(--text); border-radius: 24px; padding: 12px 20px; font-size: 16px; width: 100%; outline: none; }
 input:focus { border-color: var(--akzent); }
-.suchfeld { padding: 28px var(--rand) 4px; max-width: 900px; }
+.suchfeld { padding: 28px var(--rand) 4px; max-width: 900px; display: flex; gap: 10px; align-items: center; }
+.suchfeld .mikro { flex: none; width: 46px; height: 46px; padding: 0; font-size: 20px; display: grid; place-items: center; }
+.suchfeld .mikro.an { background: var(--akzent); color: #fff; animation: puls 1s ease-in-out infinite alternate; }
+@keyframes puls { to { box-shadow: 0 0 0 8px rgba(232,121,58,.25); } }
 .hinweis { padding: 40px var(--rand); color: var(--leise); }
 .laden { padding: 60px; display: grid; place-items: center; }
 .laden::after { content: ""; width: 36px; height: 36px; border: 3px solid var(--flaeche-hell); border-top-color: var(--akzent); border-radius: 50%; animation: dreh 1s linear infinite; }

@@ -65,6 +65,16 @@ fun SuchSeite() {
 	var laeuft by remember { mutableStateOf(false) }
 	val fokus = remember { FocusRequester() }
 	LaunchedEffect(Unit) { if (text.isEmpty()) runCatching { fokus.requestFocus() } }
+	// Sprachsuche über die Spracheingabe des Handys (abschaltbar; nur wenn es eine gibt)
+	val sprache = remember { Einstellungen.an("sprachsuche") && android.speech.SpeechRecognizer.isRecognitionAvailable(c) }
+	val sprechen = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+		r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { text = it }
+	}
+	fun spracheStarten() = runCatching {
+		sprechen.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+			.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+			.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Was suchst du?"))
+	}
 	LaunchedEffect(text) {
 		SuchSpeicher.text = text
 		if (text.trim().length < 2) { treffer = emptyList(); seerr = emptyList(); return@LaunchedEffect }
@@ -74,7 +84,7 @@ fun SuchSeite() {
 			if (SeerrVerbindung.verbunden(c)) seerr = runCatching { SeerrDaten(c, Sitzung.api!!).suche(text.trim()).filter { it.zustand != SeerrZustand.ANSEHEN } }.getOrDefault(emptyList())
 			SuchSpeicher.seerr = seerr
 		}
-		treffer = runCatching { Sitzung.daten.suche(text.trim()) }.getOrDefault(emptyList())
+		treffer = runCatching { Sitzung.daten.suche(text.trim(), Einstellungen.an("ungefaehre_suche")) }.getOrDefault(emptyList())
 		SuchSpeicher.treffer = treffer
 		laeuft = false
 	}
@@ -82,7 +92,10 @@ fun SuchSeite() {
 		OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp).focusRequester(fokus),
 			placeholder = { Text("Filme, Serien, Musik, Sender …") }, singleLine = true,
 			leadingIcon = { Icon(Icons.Filled.Search, null) },
-			trailingIcon = { if (text.isNotEmpty()) IconButton({ text = "" }) { Icon(Icons.Filled.Close, "Leeren") } },
+			trailingIcon = {
+				if (text.isNotEmpty()) IconButton({ text = "" }) { Icon(Icons.Filled.Close, "Leeren") }
+				else if (sprache) IconButton({ spracheStarten() }) { Icon(Icons.Filled.Mic, "Sprechen", tint = Farben.Akzent) }
+			},
 			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), shape = RoundedCornerShape(24.dp))
 		LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
 			fun gruppe(t: BaseItemKind) = treffer.filter { it.type == t }

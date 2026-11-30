@@ -136,6 +136,8 @@ export async function spielen(id, startMs = 0) {
 		hls?.destroy(); video.src = ''; wurzel.remove();
 		if (document.fullscreenElement) document.exitFullscreen();
 		window.dispatchEvent(new Event('seliku-neu'));
+		// Der Server verbucht das Ende manchmal erst kurz danach: Weiterschauen nochmals auffrischen
+		setTimeout(() => window.dispatchEvent(new Event('seliku-neu')), 3000);
 	}
 	try { await laden(id, startMs); } catch (e) { meldung('Wiedergabe nicht möglich'); schliessen(); }
 }

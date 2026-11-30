@@ -86,6 +86,12 @@ object SelikuEinstellungen {
 	/** An (Vorgabe): Live-TV nach Senderblöcken getrennt (1–99, 100–199 …, z. B. je Sprache) – Reiter auf der Seite, Zappen bleibt im Block. */
 	@JvmStatic fun senderGruppen(c: Context) = prefs(c).getBoolean("sender_gruppen", true)
 	fun senderGruppen(c: Context, an: Boolean) = prefs(c).edit().putBoolean("sender_gruppen", an).apply()
+	/** Mikrofon-Knopf in der Suche (Spracheingabe über die Spracherkennung des Geräts). */
+	fun sprachsuche(c: Context) = prefs(c).getBoolean("sprachsuche", true)
+	fun sprachsuche(c: Context, an: Boolean) = prefs(c).edit().putBoolean("sprachsuche", an).apply()
+	/** Ungefähre Suche: findet auch Titel mit Tippfehlern oder falsch verstandener Spracheingabe. */
+	fun ungefaehreSuche(c: Context) = prefs(c).getBoolean("ungefaehre_suche", true)
+	fun ungefaehreSuche(c: Context, an: Boolean) = prefs(c).edit().putBoolean("ungefaehre_suche", an).apply()
 
 	/** An (Vorgabe): «Zurück» im Live-TV öffnet den Programmführer, der Sender läuft klein weiter; erst ein zweites «Zurück» beendet. */
 	@JvmStatic fun liveZurueckProgramm(c: Context) = prefs(c).getBoolean("live_zurueck_programm", true)

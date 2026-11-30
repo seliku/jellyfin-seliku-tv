@@ -47,6 +47,10 @@ class Melder(private val itemId: UUID, private val quelle: Quelle) {
 				mediaSourceId = quelle.mediaSourceId, failed = false,
 			))
 		}
+		// Weiterschauen & Co. erst neu laden, wenn der Server das Ende verbucht hat (und zur Sicherheit nochmals kurz danach)
+		kotlinx.coroutines.withContext(Dispatchers.Main) { ch.seliku.handy.ui.Datenstand.neu() }
+		kotlinx.coroutines.delay(3_000)
+		kotlinx.coroutines.withContext(Dispatchers.Main) { ch.seliku.handy.ui.Datenstand.neu() }
 		// Umgewandelte Wiedergabe: Umwandlung auf dem Server beenden
 		if (quelle.methode == PlayMethod.TRANSCODE) runCatching {
 			Sitzung.api?.hlsSegmentApi?.stopEncodingProcess(deviceId = Sitzung.geraeteId, playSessionId = quelle.playSessionId ?: "")

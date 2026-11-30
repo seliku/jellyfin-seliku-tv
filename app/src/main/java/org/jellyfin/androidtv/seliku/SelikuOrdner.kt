@@ -196,6 +196,8 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var trailerBanner by remember(stand) { mutableStateOf(SelikuEinstellungen.trailerImBanner(context)) }
 	var zufall by remember(stand) { mutableStateOf(SelikuEinstellungen.zufallKnopf(context)) }
 	var senderGruppen by remember(stand) { mutableStateOf(SelikuEinstellungen.senderGruppen(context)) }
+	var sprachsuche by remember(stand) { mutableStateOf(SelikuEinstellungen.sprachsuche(context)) }
+	var ungefaehr by remember(stand) { mutableStateOf(SelikuEinstellungen.ungefaehreSuche(context)) }
 	var liveZurueck by remember(stand) { mutableStateOf(SelikuEinstellungen.liveZurueckProgramm(context)) }
 	var netflix by remember(stand) { mutableStateOf(SelikuEinstellungen.netflixKacheln(context)) }
 	var musik by remember(stand) { mutableStateOf(SelikuEinstellungen.titelmusik(context)) }
@@ -273,6 +275,12 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		},
 		EinstellungsEintrag.Schalter("sendergruppen", umfang = "sender_gruppen", stringResource(R.string.seliku_set_channel_groups), stringResource(R.string.seliku_set_channel_groups_desc), senderGruppen) {
 			senderGruppen = !senderGruppen; SelikuEinstellungen.senderGruppen(context, senderGruppen); gesetzt("sender_gruppen")
+		},
+		EinstellungsEintrag.Schalter("sprachsuche", umfang = "sprachsuche", stringResource(R.string.seliku_set_voice_search), stringResource(R.string.seliku_set_voice_search_desc), sprachsuche) {
+			sprachsuche = !sprachsuche; SelikuEinstellungen.sprachsuche(context, sprachsuche); gesetzt("sprachsuche")
+		},
+		EinstellungsEintrag.Schalter("ungefaehr", umfang = "ungefaehre_suche", stringResource(R.string.seliku_set_fuzzy_search), stringResource(R.string.seliku_set_fuzzy_search_desc), ungefaehr) {
+			ungefaehr = !ungefaehr; SelikuEinstellungen.ungefaehreSuche(context, ungefaehr); gesetzt("ungefaehre_suche")
 		},
 		EinstellungsEintrag.Schalter("livezurueck", umfang = "live_zurueck_programm", stringResource(R.string.seliku_set_live_back_guide), stringResource(R.string.seliku_set_live_back_guide_desc), liveZurueck) {
 			liveZurueck = !liveZurueck; SelikuEinstellungen.liveZurueckProgramm(context, liveZurueck); gesetzt("live_zurueck_programm")

@@ -107,6 +107,8 @@ object SelikuSync {
 		schalter("titelmusik", true, SelikuEinstellungen::titelmusik, SelikuEinstellungen::titelmusik),
 		schalter("zufall_knopf", true, SelikuEinstellungen::zufallKnopf, SelikuEinstellungen::zufallKnopf),
 		schalter("sender_gruppen", true, SelikuEinstellungen::senderGruppen, SelikuEinstellungen::senderGruppen),
+		schalter("sprachsuche", true, SelikuEinstellungen::sprachsuche, SelikuEinstellungen::sprachsuche),
+		schalter("ungefaehre_suche", true, SelikuEinstellungen::ungefaehreSuche, SelikuEinstellungen::ungefaehreSuche),
 		schalter("live_zurueck_programm", true, SelikuEinstellungen::liveZurueckProgramm, SelikuEinstellungen::liveZurueckProgramm),
 		schalter("doppel_zurueck", true, SelikuEinstellungen::doppelZurueck, SelikuEinstellungen::doppelZurueck),
 		schalter("leiste_mit_links", true, SelikuEinstellungen::leisteMitLinks, SelikuEinstellungen::leisteMitLinks),
