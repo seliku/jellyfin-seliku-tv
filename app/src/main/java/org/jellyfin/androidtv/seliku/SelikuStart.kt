@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.seliku
 
 import androidx.compose.foundation.layout.Box
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -108,23 +107,15 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 			Timber.i("Startseite: %d gemerkte Reihen gezeigt", gemerkt.size)
 		}
 	}
-	// Zurück vom Player: Die App lädt beim Zurückkommen sofort, der Server hat den Stopp (gesehen, Position, nächste Folge)
-	// dann oft noch nicht verbucht. Darum nach 3 und nach 10 Sekunden nochmals laden, sonst stimmt «Weiterschauen» erst Minuten später.
-	val lebenszyklus = androidx.lifecycle.compose.LocalLifecycleOwner.current
-	LaunchedEffect(lebenszyklus) {
-		lebenszyklus.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-			val nr = Abspielen.wiedergaben
-			if (nr == 0 || vm.wahl["start-nachgeladen"] == nr) return@repeatOnLifecycle
-			vm.wahl["start-nachgeladen"] = nr
-			kotlinx.coroutines.delay(3_000); vm.datenStand++
-			kotlinx.coroutines.delay(7_000); vm.datenStand++
-		}
-	}
+	// Hat der Server das Ende einer Wiedergabe verbucht, still im Hintergrund neu laden (bis dahin zeigt «Weiterschauen»
+	// den eigenen Stand aus dem Player, siehe WiedergabeStand)
+	LaunchedEffect(WiedergabeStand.serverStand) { if (WiedergabeStand.serverStand > 0) vm.datenStand++ }
 	LaunchedEffect(vm.datenStand) {
 		// Immer frisch laden (auch nach Änderungen im Titelmenü, z. B. «Aus Weiterschauen entfernen») (Fortschritt ändert sich nach dem Schauen), alte Reihen bis dahin stehen lassen.
 		// Alle Reihen gleichzeitig holen. Beim Kaltstart erscheinen sie der Reihe nach, sobald sie da sind (Weiterschauen
 		// zuerst), statt dass die Seite auf die langsamste wartet; beim Neuladen wird erst getauscht, wenn alles da ist.
 		val kalt = reihen == null
+		val bestaetigtBeimStart = WiedergabeStand.serverStand > 0
 		val start = System.currentTimeMillis()
 		// Zufällig gemischte Reihen (Wahre Geschichten) beim Neuladen nicht neu mischen: sonst springt alles und man
 		// sieht nicht, dass z. B. «Gesehen» gewirkt hat
@@ -190,6 +181,7 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 			val neu = geordnet
 			reihen = neu
 			vm.wahl["start-reihen"] = neu
+			if (bestaetigtBeimStart) WiedergabeStand.vergessenWennBestaetigt()
 			Schnellstart.reihenMerken(context, daten.wer(), neu.map { r -> Schnellstart.Reihe(r.titel, r.art.name, r.items, r.loeschdatum.mapKeys { it.key.toString() }) })
 			// Hintergründe für die Anmeldeseite merken (neu hinzugefügte zuerst)
 			Kulissen.merken(context, neu.filter { it.art == StartArt.NEU || it.art == StartArt.WEITER }
@@ -231,7 +223,7 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 							true
 						}) else null,
 						titel = reihe.titel,
-						items = reihe.items,
+						items = if (reihe.art == StartArt.WEITER) WiedergabeStand.anpassen(reihe.items) else reihe.items,
 						jeSerie = reihe.art == StartArt.WEITER,
 						vm = vm,
 						seite = seite,

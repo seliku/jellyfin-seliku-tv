@@ -80,6 +80,8 @@ class ReportingHelper(
 			mediaSourceId = streamInfo.mediaSourceId,
 		)
 
+		// Seliku: eigener Stand für «Weiterschauen» (stimmt beim Zurückkommen sofort)
+		org.jellyfin.androidtv.seliku.WiedergabeStand.fortschritt(item, position)
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.d("Reporting ${item.name} playback progress at $position")
 			runCatching {
@@ -98,11 +100,14 @@ class ReportingHelper(
 			failed = false,
 		)
 
+		org.jellyfin.androidtv.seliku.WiedergabeStand.gestoppt(item, position)
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback stopped at $position")
 			runCatching {
 				api.playStateApi.reportPlaybackStopped(info)
 			}.onFailure { error -> Timber.e(error, "Failed to report stopped playback!") }
+			// Seliku: jetzt hat der Server das Ende – Startseite still neu laden
+			org.jellyfin.androidtv.seliku.WiedergabeStand.serverHatEnde(item)
 		}
 
 		// Update dataRefreshService
