@@ -81,8 +81,20 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 	var bannerSeerr by remember { mutableStateOf(vm.wahl["start-banner-seerr"] as? List<SeerrTitel> ?: emptyList()) }
 	val seerrDaten = koinInject<SeerrDaten>()
 	LaunchedEffect(Unit) {
+		// Banner sofort aus dem Vorrat (beim letzten Mal vorbereitet); der neue wird im Hintergrund fürs nächste Mal gerechnet.
+		// Zurück auf die Startseite innerhalb von 3 Stunden: nicht neu rechnen.
+		var ausVorrat = false
+		if (banner.isEmpty()) Schnellstart.banner(context, daten.wer(), "start")?.takeIf { it.isNotEmpty() }?.let { banner = it; vm.wahl["start-banner"] = it; ausVorrat = true }
+		val alter = System.currentTimeMillis() - (vm.wahl["start-banner-zeit"] as? Long ?: 0L)
+		if (!ausVorrat && banner.isNotEmpty() && alter < BANNER_NEU_MS) kotlinx.coroutines.delay(BANNER_NEU_MS - alter)
 		while (true) {
-			runCatching { bannerLaden(context, daten) }.onSuccess { if (it.isNotEmpty()) { banner = it; vm.wahl["start-banner"] = it } }
+			runCatching { bannerLaden(context, daten) }.onSuccess {
+				if (it.isNotEmpty()) {
+					Schnellstart.bannerMerken(context, daten.wer(), "start", it)
+					if (!ausVorrat) { banner = it; vm.wahl["start-banner"] = it; vm.wahl["start-banner-zeit"] = System.currentTimeMillis() }
+					ausVorrat = false
+				}
+			}
 			seerrBanner(context, daten, seerrDaten).let { bannerSeerr = it; vm.wahl["start-banner-seerr"] = it }
 			kotlinx.coroutines.delay(BANNER_NEU_MS)
 		}

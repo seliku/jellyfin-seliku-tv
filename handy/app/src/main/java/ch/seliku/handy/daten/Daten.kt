@@ -397,6 +397,25 @@ class SelikuDaten(private val api: ApiClient) {
 	 * (Animation, Horror, Kinder, Doku …) fliegen ganz raus, wenn sie im Verlauf praktisch nicht vorkommen.
 	 * Kein Auffüllen mit Zufälligem mehr (brachte Horror und Trickfilme, die nie jemand schaut). [bib] schränkt ein.
 	 */
+	/**
+	 * Vom Server vorgerechneter Banner (Skript seliku-banner auf dem Jellyfin-Server, alle 30 Minuten; im Konto unter
+	 * DisplayPreferences «seliku-banner»). Null, wenn es ihn nicht gibt oder er älter als 2 Stunden ist.
+	 */
+	suspend fun serverBanner(bib: BaseItemDto? = null): List<BaseItemDto>? = io {
+		runCatching {
+			val p = api.displayPreferencesApi.getDisplayPreferences(displayPreferencesId = "seliku-banner", client = ausblendClient).content.customPrefs
+			val zeit = p["zeit"]?.toLongOrNull() ?: return@runCatching null
+			if (System.currentTimeMillis() - zeit > 2 * 60 * 60 * 1000L) return@runCatching null
+			val schluessel = bib?.let { "bib-" + it.id.toString().replace("-", "") } ?: "start"
+			val ids = p[schluessel].orEmpty().split(",").filter { it.length == 32 }.mapNotNull { s ->
+				runCatching { UUID.fromString("${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-${s.substring(16, 20)}-${s.substring(20)}") }.getOrNull()
+			}
+			if (ids.isEmpty()) return@runCatching null
+			val geholt = api.itemsApi.getItems(ids = ids, fields = felder + org.jellyfin.sdk.model.api.ItemFields.GENRES, enableUserData = true).content.items
+			ids.mapNotNull { id -> geholt.firstOrNull { it.id == id } }.filter { it.userData?.played != true }
+		}.getOrNull()
+	}
+
 	suspend fun bannerEmpfehlungen(bib: BaseItemDto? = null, anzahl: Int = 6, ausser: Set<String> = emptySet()): List<BaseItemDto> = io {
 		val typen = bib?.let { typenFuer(it) } ?: setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
 		val anteile = runCatching { genreAnteile() }.getOrDefault(emptyMap())

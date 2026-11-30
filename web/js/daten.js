@@ -197,6 +197,16 @@ async function genreAnteile() {
 	for (const k in z) z[k] /= summe; return z;
 }
 export async function lieblingsGenres() { const a = await genreAnteile(); return Object.entries(a).sort((x, y) => y[1] - x[1]).map(x => x[0]); }
+/** Vom Server vorgerechneter Banner (Skript seliku-banner, alle 30 Minuten); null, wenn keiner da oder älter als 2 Stunden. */
+export async function serverBanner(bib) {
+	const p = (await praef('seliku-banner').catch(() => null))?.CustomPrefs || {};
+	if (!p.zeit || Date.now() - +p.zeit > 2 * 3600e3) return null;
+	const ids = (p[bib ? 'bib-' + bib.Id : 'start'] || '').split(',').filter(x => x.length === 32);
+	if (!ids.length) return null;
+	const geholt = await items({ ids: ids.join(','), fields: FELDER });
+	return ids.map(id => geholt.find(i => i.Id === id)).filter(i => i && !i.UserData?.Played);
+}
+
 export async function bannerEmpfehlungen(bib, anzahl = 6, ausser = new Set()) {
 	const typen = bib ? typenFuer(bib) : 'Movie,Series';
 	const anteile = await sicher(genreAnteile(), {});

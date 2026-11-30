@@ -80,10 +80,12 @@ object WiedergabeStand {
 	}
 
 	/** «Weiterschauen» mit dem eigenen Stand: gesehen → nächste Folge vorne; abgebrochen → Titel mit neuem Fortschritt vorne. */
-	fun anpassen(liste: List<BaseItemDto>): List<BaseItemDto> {
+	fun anpassen(liste: List<BaseItemDto>, passt: (BaseItemDto) -> Boolean = { true }): List<BaseItemDto> {
 		@Suppress("UNUSED_VARIABLE") val v = version
 		val s = stand ?: return liste
 		val i = s.item
+		// Bibliotheks-Seiten: nur, was in diese Bibliothek gehört (Folgen nicht unter Filme)
+		if (!passt(i)) return liste
 		val laenge = i.runTimeTicks ?: 0L
 		if (laenge <= 0) return liste
 		val anteil = s.pos.toDouble() / laenge

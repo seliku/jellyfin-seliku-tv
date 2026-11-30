@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.R
@@ -138,6 +139,8 @@ object BannerGedaechtnis {
 
 /** Banner laden: kürzlich Gezeigtes meiden und das Gezeigte merken. */
 suspend fun bannerLaden(context: Context, daten: SelikuDaten, bib: BaseItemDto? = null): List<BaseItemDto> {
+	// Hat der Server den Banner schon vorgerechnet, nur die fertige Liste holen (zwei kurze Abfragen statt Dutzender)
+	daten.serverBanner(bib)?.takeIf { it.isNotEmpty() }?.let { BannerGedaechtnis.merken(context, it); return it }
 	val liste = daten.bannerEmpfehlungen(bib, ausser = BannerGedaechtnis.gezeigt(context))
 	BannerGedaechtnis.merken(context, liste)
 	return liste
@@ -228,7 +231,7 @@ fun VerlaufSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 				}
 			}
 		}
-		item(key = "weiter") { reihe("weiter", stringResource(R.string.seliku_continue_watching), weiter) }
+		item(key = "weiter") { reihe("weiter", stringResource(R.string.seliku_continue_watching), WiedergabeStand.anpassen(weiter)) }
 		item(key = "liste") { reihe("liste", stringResource(R.string.seliku_my_list), liste) }
 		item(key = "gefallen") { reihe("gefallen", stringResource(R.string.seliku_liked), gefallen) }
 		item(key = "zuletzt") { reihe("zuletzt", stringResource(R.string.seliku_recently_watched), zuletzt) }
@@ -279,7 +282,11 @@ suspend fun seerrBanner(context: Context, daten: SelikuDaten, seerr: SeerrDaten,
 			val t = if (i.type == BaseItemKind.SERIES) "tv" else "movie"
 			if (typ != null && t != typ) null else t to tmdb
 		}.shuffled().take(4)
-		val empfohlen = gemocht.flatMap { (t, tmdb) -> runCatching { seerr.mitGenres("/$t/$tmdb/recommendations?page=1&language=de", t) }.getOrDefault(emptyList()) }
+		val empfohlen: List<Pair<SeerrTitel, List<Int>>> = kotlinx.coroutines.coroutineScope {
+			gemocht.map { (t, tmdb) ->
+				async<List<Pair<SeerrTitel, List<Int>>>> { runCatching { seerr.mitGenres("/$t/$tmdb/recommendations?page=1&language=de", t) }.getOrDefault(emptyList()) }
+			}.flatMap { it.await() }
+		}
 		// Aktuelles nur in den Lieblingsgenres
 		if (seerrGenres.isEmpty()) listOf("movie", "tv").forEach { t -> runCatching { seerr.genres(t).forEach { seerrGenres[it.name.lowercase()] = it.id } } }
 		val lieblinge = daten.lieblingsGenres().take(6).mapNotNull { seerrGenres[it.lowercase()] }.toSet()

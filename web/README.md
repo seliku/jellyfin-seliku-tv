@@ -30,6 +30,11 @@ adds a small redirect to Jellyfin's `index.html` (the admin dashboard, `?klassis
 keep the normal interface). `server/99seliku-web` is an apt hook that re-applies it after every Jellyfin update.
 Create `/opt/seliku-web/AUS` and run the script again to switch the redirect off.
 
+Optional, faster banner for all apps (TV, phone, web): `server/seliku-banner.py` pre-computes the personal banner of every
+user every 30 minutes (`server/seliku-banner.service` + `.timer`) and stores it in the user's Jellyfin account
+(DisplayPreferences `seliku-banner`, client `seliku`). It needs an admin API key in `/root/.jellyfin-token`. Without it, the
+apps compute the banner themselves as before.
+
 ## License
 
 GPL-2.0, like the rest of the repository. `hls.min.js` is [hls.js](https://github.com/video-dev/hls.js) (Apache-2.0).

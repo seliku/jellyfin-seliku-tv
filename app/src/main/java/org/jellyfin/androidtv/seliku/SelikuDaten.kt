@@ -364,9 +364,7 @@ class SelikuDaten(private val api: ApiClient) {
 			fields = setOf(ItemFields.GENRES), limit = 150,
 		).content.items
 		// Folgen tragen oft keine Genres – dann die der Serie
-		val serienGenres = gesehen.mapNotNull { it.seriesId }.distinct().take(30).flatMap { id ->
-			runCatching { api.userLibraryApi.getItem(itemId = id).content.genres.orEmpty() }.getOrDefault(emptyList())
-		}
+		val serienGenres = serienGenres(gesehen.mapNotNull { it.seriesId }.distinct().take(30))
 		genreVerlauf(gesehen, serienGenres).entries.sortedByDescending { it.value }.map { it.key }
 	}
 
@@ -374,15 +372,37 @@ class SelikuDaten(private val api: ApiClient) {
 		(gesehen.flatMap { it.genres.orEmpty() } + serienGenres).groupingBy { it }.eachCount()
 
 	/** Anteil jedes Genres am Sehverlauf (0..1). */
+	/**
+	 * Vom Server vorgerechneter Banner (Skript seliku-banner auf dem Jellyfin-Server, alle 30 Minuten; liegt im Konto
+	 * unter DisplayPreferences «seliku-banner»). Null, wenn es ihn nicht gibt oder er älter als 2 Stunden ist.
+	 */
+	suspend fun serverBanner(bib: BaseItemDto? = null): List<BaseItemDto>? = io {
+		runCatching {
+			val p = api.displayPreferencesApi.getDisplayPreferences(displayPreferencesId = "seliku-banner", client = ausblendClient).content.customPrefs
+			val zeit = p["zeit"]?.toLongOrNull() ?: return@runCatching null
+			if (System.currentTimeMillis() - zeit > 2 * 60 * 60 * 1000L) return@runCatching null
+			val schluessel = bib?.let { "bib-" + it.id.toString().replace("-", "") } ?: "start"
+			val ids = p[schluessel].orEmpty().split(",").filter { it.length == 32 }.mapNotNull { s ->
+				runCatching { UUID.fromString("${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-${s.substring(16, 20)}-${s.substring(20)}") }.getOrNull()
+			}
+			if (ids.isEmpty()) return@runCatching null
+			val geholt = api.itemsApi.getItems(ids = ids, fields = felder + ItemFields.GENRES, enableUserData = true).content.items
+			ids.mapNotNull { id -> geholt.firstOrNull { it.id == id } }.filter { it.userData?.played != true }
+		}.onFailure { timber.log.Timber.w(it, "Server-Banner") }.getOrNull()
+	}
+
+	/** Genres mehrerer Serien in einer Abfrage (früher eine Abfrage je Serie – auf dem Chromecast sekundenlang). */
+	private suspend fun serienGenres(ids: List<UUID>): List<String> = if (ids.isEmpty()) emptyList() else runCatching {
+		api.itemsApi.getItems(ids = ids, fields = setOf(ItemFields.GENRES), enableImages = false, enableUserData = false).content.items.flatMap { it.genres.orEmpty() }
+	}.getOrDefault(emptyList())
+
 	private suspend fun genreAnteile(): Map<String, Double> {
 		val gesehen = api.itemsApi.getItems(
 			includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE), recursive = true,
 			filters = setOf(ItemFilter.IS_PLAYED), sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
 			fields = setOf(ItemFields.GENRES), limit = 300,
 		).content.items
-		val serienGenres = gesehen.mapNotNull { it.seriesId }.distinct().take(40).flatMap { id ->
-			runCatching { api.userLibraryApi.getItem(itemId = id).content.genres.orEmpty() }.getOrDefault(emptyList())
-		}
+		val serienGenres = serienGenres(gesehen.mapNotNull { it.seriesId }.distinct().take(40))
 		val zaehler = genreVerlauf(gesehen, serienGenres)
 		val summe = zaehler.values.sum().toDouble().coerceAtLeast(1.0)
 		return zaehler.mapValues { it.value / summe }
@@ -400,7 +420,9 @@ class SelikuDaten(private val api: ApiClient) {
 	 */
 	suspend fun bannerEmpfehlungen(bib: BaseItemDto? = null, anzahl: Int = 6, ausser: Set<String> = emptySet()): List<BaseItemDto> = io {
 		val typen = bib?.let { typenFuer(it) } ?: setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
-		val anteile = runCatching { genreAnteile() }.getOrDefault(emptyMap())
+		// Alles, was voneinander unabhängig ist, gleichzeitig holen (nacheinander dauerte es auf dem Chromecast bis 30 s)
+		kotlinx.coroutines.coroutineScope {
+		val anteileA = async { runCatching { genreAnteile() }.getOrDefault(emptyMap()) }
 		suspend fun abfrage(sortierung: ItemSortBy, grenze: Int) = api.itemsApi.getItems(
 			parentId = bib?.id, includeItemTypes = typen, recursive = true,
 			filters = setOf(ItemFilter.IS_UNPLAYED), imageTypes = setOf(org.jellyfin.sdk.model.api.ImageType.BACKDROP),
@@ -408,25 +430,31 @@ class SelikuDaten(private val api: ApiClient) {
 			fields = felder + ItemFields.GENRES, enableUserData = true, limit = grenze,
 		).content.items
 		// Breiter als nur die Bestbewerteten: dazu Neues und Zufälliges (S 08.11.: «zeigt seit 4 Tagen dasselbe»)
-		val basis = abfrage(ItemSortBy.COMMUNITY_RATING, 300) + abfrage(ItemSortBy.DATE_CREATED, 80) + abfrage(ItemSortBy.RANDOM, 80)
+		val basisA = listOf(ItemSortBy.COMMUNITY_RATING to 300, ItemSortBy.DATE_CREATED to 80, ItemSortBy.RANDOM to 80).map { (s, g) -> async { abfrage(s, g) } }
 		// Geschmack: Favoriten und 4–5 Sterne gefallen, «gefällt mir nicht» und 1–2 Sterne nicht
-		val ich = runCatching { benutzer().id }.getOrNull()
-		val bewertet = runCatching {
+		val ichA = async { runCatching { benutzer().id }.getOrNull() }
+		val bewertetA = async { runCatching {
 			api.itemsApi.getItems(includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
 				sortBy = listOf(ItemSortBy.DATE_PLAYED, ItemSortBy.RANDOM), sortOrder = listOf(SortOrder.DESCENDING), enableUserData = true, limit = 400).content.items
-		}.getOrDefault(emptyList())
-		val favoriten = runCatching {
+		}.getOrDefault(emptyList()) }
+		val favoritenA = async { runCatching {
 			api.itemsApi.getItems(includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
 				filters = setOf(ItemFilter.IS_FAVORITE), enableUserData = true, limit = 100).content.items
-		}.getOrDefault(emptyList())
+		}.getOrDefault(emptyList()) }
+		val nichtA = async { magNicht() }
+		val bewertet = bewertetA.await(); val favoriten = favoritenA.await(); val ich = ichA.await()
 		val gemocht = (favoriten + bewertet.filter { (it.userData?.rating ?: 0.0) >= 8.0 }).distinctBy { it.id }
-		val nichtIds = magNicht() + bewertet.filter { (it.userData?.rating ?: 0.0) in 1.0..4.0 }.map { it.id.toString() }
-		suspend fun aehnlich(ids: List<UUID>, je: Int) = ids.flatMap { id ->
+		val nichtIds = nichtA.await() + bewertet.filter { (it.userData?.rating ?: 0.0) in 1.0..4.0 }.map { it.id.toString() }
+		fun aehnlich(ids: List<UUID>, je: Int) = ids.map { id -> async {
 			runCatching { api.libraryApi.getSimilarItems(itemId = id, userId = ich, limit = je, fields = felder + ItemFields.GENRES).content.items }.getOrDefault(emptyList())
-		}
-		val aehnlichGemocht = aehnlich(gemocht.shuffled().take(6).map { it.id }, 15)
+		} }
+		val gemochtA = aehnlich(gemocht.shuffled().take(6).map { it.id }, 15)
+		val nichtAehnlichA = aehnlich(nichtIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }.shuffled().take(4), 10)
+		val aehnlichGemocht = gemochtA.flatMap { it.await() }
 		val aehnlichGemochtIds = aehnlichGemocht.map { it.id }.toSet()
-		val aehnlichNichtIds = aehnlich(nichtIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }.shuffled().take(4), 10).map { it.id }.toSet() - aehnlichGemochtIds
+		val aehnlichNichtIds = nichtAehnlichA.flatMap { it.await() }.map { it.id }.toSet() - aehnlichGemochtIds
+		val basis = basisA.flatMap { it.await() }
+		val anteile = anteileA.await()
 		// Ähnliches nur auf der Startseite dazunehmen: in einer Bibliothek könnte es aus einer anderen stammen
 		val dazu = if (bib == null) aehnlichGemocht.filter { it.type in typen && it.userData?.played != true && !it.backdropImageTags.isNullOrEmpty() } else emptyList()
 		val kandidaten = (basis + dazu).distinctBy { it.id }
@@ -450,6 +478,7 @@ class SelikuDaten(private val api: ApiClient) {
 		val frisch = gewertet.filter { it.id.toString() !in ausser }.let { if (it.size >= anzahl) it else gewertet }
 		// Aus den besten vierzig zufällig wählen, damit der Banner nicht jeden Tag gleich ist
 		frisch.take(40).shuffled().take(anzahl)
+		}
 	}
 
 	/** Filme und Serien, die gefallen: Favoriten und 4–5 Sterne. */

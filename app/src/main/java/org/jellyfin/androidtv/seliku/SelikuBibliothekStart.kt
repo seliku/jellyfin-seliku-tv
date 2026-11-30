@@ -111,8 +111,8 @@ private fun BibliothekEmpfohlen(vm: SelikuViewModel, seite: Seite.Bibliothek, oe
 	val schluessel = "${seite.schluessel}|start-reihen"
 	@Suppress("UNCHECKED_CAST")
 	var reihen by remember { mutableStateOf(vm.wahl[schluessel] as? List<BibReihe>) }
-	LaunchedEffect(seite.ansicht.id, vm.datenStand) {
-		// Vorgeladenes sofort zeigen, danach still auffrischen
+	LaunchedEffect(seite.ansicht.id, vm.datenStand, WiedergabeStand.serverStand) {
+		// Vorgeladenes sofort zeigen, danach still auffrischen (auch, wenn der Server das Ende einer Wiedergabe verbucht hat)
 		if (reihen != null) delay(1500)
 		runCatching { bibliothekReihenLaden(context, daten, seite.ansicht) }
 			.onSuccess { reihen = it; vm.wahl[schluessel] = it }
@@ -127,8 +127,21 @@ private fun BibliothekEmpfohlen(vm: SelikuViewModel, seite: Seite.Bibliothek, oe
 	val bannerSeerrDaten = koinInject<SeerrDaten>()
 	val bannerSeerrTyp = when (seite.ansicht.collectionType) { CollectionType.MOVIES -> "movie"; CollectionType.TVSHOWS -> "tv"; else -> null }
 	LaunchedEffect(seite.ansicht.id) {
+		// Banner sofort aus dem Vorrat (beim letzten Mal vorbereitet); der neue wird im Hintergrund fürs nächste Mal gerechnet
+		val vorratSchluessel = "bib-${seite.ansicht.id}"
+		var ausVorrat = false
+		if (banner.isEmpty()) Schnellstart.banner(context, daten.wer(), vorratSchluessel)?.takeIf { it.isNotEmpty() }?.let { banner = it; vm.wahl["${seite.schluessel}|banner"] = it; ausVorrat = true }
+		val zeitSchluessel = "${seite.schluessel}|banner-zeit"
+		val alter = System.currentTimeMillis() - (vm.wahl[zeitSchluessel] as? Long ?: 0L)
+		if (!ausVorrat && banner.isNotEmpty() && alter < BANNER_NEU_MS) delay(BANNER_NEU_MS - alter)
 		while (true) {
-			runCatching { bannerLaden(context, daten, seite.ansicht) }.onSuccess { if (it.isNotEmpty()) { banner = it; vm.wahl["${seite.schluessel}|banner"] = it } }
+			runCatching { bannerLaden(context, daten, seite.ansicht) }.onSuccess {
+				if (it.isNotEmpty()) {
+					Schnellstart.bannerMerken(context, daten.wer(), vorratSchluessel, it)
+					if (!ausVorrat) { banner = it; vm.wahl["${seite.schluessel}|banner"] = it; vm.wahl[zeitSchluessel] = System.currentTimeMillis() }
+					ausVorrat = false
+				}
+			}
 			if (bannerSeerrTyp != null) seerrBanner(context, daten, bannerSeerrDaten, bannerSeerrTyp).let { bannerSeerr = it; vm.wahl["${seite.schluessel}|banner-seerr"] = it }
 			delay(BANNER_NEU_MS)
 		}
@@ -155,7 +168,7 @@ private fun BibliothekEmpfohlen(vm: SelikuViewModel, seite: Seite.Bibliothek, oe
 			item(key = "banner") { Banner(banner, oeffnen = oeffnen, zeigt = { }, fokus = bannerAnfrage,
 				seerr = bannerSeerr, seerrOeffnen = { t -> vm.zu(Seite.SeerrDetail(t.typ, t.tmdb)) }) }
 			items(r, key = { it.titel }) { reihe ->
-				Reihe(reihe.titel, reihe.items, vm, unterSeite, jeSerie = reihe.weiterschauen, beiHoch = if (reihe == r.firstOrNull() && banner.isNotEmpty()) ({
+				Reihe(reihe.titel, if (reihe.weiterschauen) WiedergabeStand.anpassen(reihe.items) { gehoertZu(seite.ansicht, it) } else reihe.items, vm, unterSeite, jeSerie = reihe.weiterschauen, beiHoch = if (reihe == r.firstOrNull() && banner.isNotEmpty()) ({
 					rollScope.launch {
 						runCatching { vm.liste(unterSeite).scrollToItem(0) }
 						kotlinx.coroutines.delay(60)
@@ -175,4 +188,11 @@ private fun BibliothekEmpfohlen(vm: SelikuViewModel, seite: Seite.Bibliothek, oe
 		}
 	}
 	}
+}
+
+/** Gehört ein Titel aus dem Player in diese Bibliothek? Filme nur unter Filme, Folgen nur unter Serien. */
+private fun gehoertZu(bib: BaseItemDto, item: BaseItemDto) = when (bib.collectionType) {
+	CollectionType.MOVIES -> item.type == BaseItemKind.MOVIE
+	CollectionType.TVSHOWS -> item.type == BaseItemKind.EPISODE
+	else -> false
 }

@@ -1,0 +1,8 @@
+[Unit]
+Description=Seliku-Banner fuer alle Benutzer vorrechnen (Apps holen die fertige Liste)
+After=jellyfin.service
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 /usr/local/sbin/seliku-banner.py

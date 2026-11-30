@@ -10,7 +10,9 @@ const merk = {}; // Zwischenspeicher je Seite (wie vm.wahl am TV)
 
 // ── Banner ──
 async function bannerLaden(bib, seerrTyp) {
-	const eigen = (await D.sicher(D.bannerEmpfehlungen(bib, 6, D.bannerGedaechtnis.gezeigt()))).map(i => ({ eigen: i }));
+	// Vom Server vorgerechnet (schnell); sonst selbst rechnen wie bisher
+	const vomServer = await D.sicher(D.serverBanner(bib), null);
+	const eigen = (vomServer?.length ? vomServer : await D.sicher(D.bannerEmpfehlungen(bib, 6, D.bannerGedaechtnis.gezeigt()))).map(i => ({ eigen: i }));
 	D.bannerGedaechtnis.merken(eigen.map(e => e.eigen.Id));
 	if (S.seerr.verbunden && E.an('banner_seerr') && (!bib || seerrTyp)) {
 		try {

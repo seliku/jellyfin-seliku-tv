@@ -104,6 +104,8 @@ object BannerGedaechtnis {
 
 /** Banner laden: kürzlich Gezeigtes meiden und das Gezeigte merken. */
 suspend fun bannerLaden(context: Context, daten: SelikuDaten, bib: BaseItemDto? = null): List<BaseItemDto> {
+	// Hat der Server den Banner schon vorgerechnet, nur die fertige Liste holen
+	daten.serverBanner(bib)?.takeIf { it.isNotEmpty() }?.let { BannerGedaechtnis.merken(context, it); return it }
 	val liste = daten.bannerEmpfehlungen(bib, ausser = BannerGedaechtnis.gezeigt(context))
 	BannerGedaechtnis.merken(context, liste)
 	return liste

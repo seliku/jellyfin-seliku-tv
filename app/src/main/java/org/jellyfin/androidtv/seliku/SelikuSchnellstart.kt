@@ -46,6 +46,19 @@ object Schnellstart {
 		bibDatei(c).writeText(json.encodeToString(Bibliotheken(wer, System.currentTimeMillis(), liste)))
 	}
 
+	@Serializable
+	private class BannerVorrat(val wer: String, val zeit: Long, val liste: List<BaseItemDto>)
+	private fun bannerDatei(c: Context, schluessel: String) = File(c.filesDir, "seliku-banner-${schluessel.replace(Regex("[^A-Za-z0-9-]"), "_")}.json")
+
+	/** Banner, der beim letzten Mal im Hintergrund vorbereitet wurde (erscheint beim Start sofort). */
+	suspend fun banner(c: Context, wer: String, schluessel: String): List<BaseItemDto>? = lesen(c) {
+		json.decodeFromString<BannerVorrat>(bannerDatei(c, schluessel).readText()).takeIf { it.wer == wer && frisch(it.zeit) }?.liste
+	}
+
+	suspend fun bannerMerken(c: Context, wer: String, schluessel: String, liste: List<BaseItemDto>) = schreiben(c) {
+		bannerDatei(c, schluessel).writeText(json.encodeToString(BannerVorrat(wer, System.currentTimeMillis(), liste)))
+	}
+
 	/** Aufnahme-Ordner (für «Aufnahmen nur unter Live-TV»), damit sie schon in der gemerkten Leiste fehlen. */
 	fun aufnahmeOrdner(c: Context): Set<java.util.UUID> = c.getSharedPreferences("seliku_schnellstart", Context.MODE_PRIVATE)
 		.getStringSet("aufnahme_ordner", emptySet()).orEmpty().mapNotNull { runCatching { java.util.UUID.fromString(it) }.getOrNull() }.toSet()
