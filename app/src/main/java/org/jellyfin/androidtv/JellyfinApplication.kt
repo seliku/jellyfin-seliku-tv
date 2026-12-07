@@ -28,6 +28,7 @@ class JellyfinApplication : Application() {
 
 		val notificationsRepository by inject<NotificationsRepository>()
 		notificationsRepository.addDefaultNotifications()
+		org.jellyfin.androidtv.seliku.SelikuWiedergabeMelder.starten(this)
 	}
 
 	/**

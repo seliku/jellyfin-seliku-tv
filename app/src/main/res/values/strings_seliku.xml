@@ -189,6 +189,8 @@
 	<string name="seliku_set_subtitles_later">Load subtitles later</string>
 	<string name="seliku_set_ass_direct">Subtitles without transcoding</string>
 	<string name="seliku_set_ass_direct_desc">The TV shows styled (ASS) subtitles itself in plain text. Episodes start right away instead of the server burning subtitles into the picture.</string>
+	<string name="seliku_set_playback_report">Report playback to home network</string>
+	<string name="seliku_set_playback_report_desc">Home automation can see whether the TV is playing something (any app), e.g. to turn off the radio</string>
 	<string name="seliku_set_subtitles_later_desc">Movies start right away, subtitles follow</string>
 	<string name="seliku_set_group_series">Series</string>
 	<string name="seliku_set_theme_music">Theme music</string>

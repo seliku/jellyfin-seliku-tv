@@ -191,6 +191,9 @@ object SelikuEinstellungen {
 	// sonst wird jede Folge mit ASS-Untertiteln (auch nur «forced») umgewandelt und startet langsam
 	@JvmStatic fun assDirekt(c: Context) = prefs(c).getBoolean("ass_direkt", true)
 	fun assDirekt(c: Context, an: Boolean) = prefs(c).edit().putBoolean("ass_direkt", an).apply()
+	// Im Heimnetz melden, ob der Fernseher abspielt (Port 8765, für die Hausautomation)
+	@JvmStatic fun wiedergabeMelden(c: Context) = prefs(c).getBoolean("wiedergabe_melden", true)
+	fun wiedergabeMelden(c: Context, an: Boolean) = prefs(c).edit().putBoolean("wiedergabe_melden", an).apply()
 }
 
 /**

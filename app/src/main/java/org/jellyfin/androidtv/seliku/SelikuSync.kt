@@ -118,6 +118,7 @@ object SelikuSync {
 		schalter("aufnahmen_unter_livetv", true, SelikuEinstellungen::aufnahmenUnterLiveTv, SelikuEinstellungen::aufnahmenUnterLiveTv),
 		schalter("untertitel_nachladen", true, SelikuEinstellungen::untertitelNachladen, SelikuEinstellungen::untertitelNachladen),
 		schalter("ass_direkt", true, SelikuEinstellungen::assDirekt, SelikuEinstellungen::assDirekt),
+		schalter("wiedergabe_melden", true, SelikuEinstellungen::wiedergabeMelden, SelikuEinstellungen::wiedergabeMelden),
 		schalter("mein_verlauf", true, SelikuEinstellungen::meinVerlauf, SelikuEinstellungen::meinVerlauf),
 		schalter("banner_seerr", true, SelikuEinstellungen::bannerSeerr, SelikuEinstellungen::bannerSeerr),
 		schalter("audio_player", true, SelikuEinstellungen::neuerAudioPlayer, SelikuEinstellungen::neuerAudioPlayer),
