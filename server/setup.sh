@@ -170,7 +170,7 @@ info "Trailarr (github.com/nandyalu/trailarr) downloads them automatically."
 install_helpers() {
 	install -d -m 755 "$PREFIX"
 	install -m 755 "$HERE"/seliku-seerr.py "$HERE"/seliku-theme-music.py "$HERE"/seliku-lyrics.py "$PREFIX"/
-	install -m 644 "$HERE"/seliku_common.py "$PREFIX"/
+	install -m 644 "$HERE"/seliku_common.py "$HERE"/seliku_trailer.py "$PREFIX"/
 	install -d -m 755 "$(dirname "$CONF")"
 	umask 077
 	printf 'JELLYFIN_URL=%s\nJELLYFIN_API_KEY=%s\nPATH_MAP=%s\n' "$JELLYFIN_URL" "$JELLYFIN_API_KEY" "${PATH_MAP:-}" >"$CONF"
@@ -239,11 +239,18 @@ else
 					DynamicUser=yes
 					ReadOnlyPaths=/etc/seliku-seerr
 					LoadCredential=seerr.key:/etc/seliku-seerr/seerr.key
+					CacheDirectory=seliku-seerr
+					Environment=PATH=/usr/local/bin:/usr/bin:/bin
 					NoNewPrivileges=yes
 
 					[Install]
 					WantedBy=multi-user.target
 				EOF
+				# Trailers on the Discover page: the TV player cannot play YouTube, so the bridge fetches them with yt-dlp
+				if ! command -v yt-dlp >/dev/null 2>&1 && ask "Install yt-dlp for trailers on the Discover page?"; then
+					curl -fsSL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp && chmod 755 /usr/local/bin/yt-dlp \
+						&& ok "yt-dlp installed (update: yt-dlp -U)" || warn "yt-dlp not installed – no trailers on the Discover page"
+				fi
 				systemctl daemon-reload
 				systemctl enable --now seliku-seerr >/dev/null 2>&1
 				sleep 2

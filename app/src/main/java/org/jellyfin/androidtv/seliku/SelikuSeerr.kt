@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +92,8 @@ object SeerrVerbindung {
 	val vermittelt = androidx.compose.runtime.mutableStateOf(false)
 	/** Über die öffentliche Adresse /seerr oder direkt Port 8097 im Heimnetz. */
 	@Volatile var vermittlerAdresse: String? = null
+	/** Titel → YouTube-Schlüssel des Trailers (leer = keiner), für «Entdecken». */
+	val trailerSchluessel = java.util.concurrent.ConcurrentHashMap<String, String>()
 	fun verbunden(c: Context) = vermittelt.value || (adresse(c).isNotBlank() && cookie(c).isNotBlank())
 	fun speichern(c: Context, url: String, cookie: String, name: String) =
 		p(c).edit().putString("seerr_url", url).putString("seerr_cookie", cookie).putString("seerr_name", name).apply()
@@ -129,6 +132,8 @@ data class SeerrTitel(
 	val anfrageId: Int?,
 	val anfrageSeit: Instant?,
 	val anfrageVonMir: Boolean,
+	val bewertung: Double? = null,   // TMDB, 0–10
+	val genreIds: List<Int> = emptyList(),
 ) {
 	val zustand: SeerrZustand get() = when {
 		status >= 4 -> SeerrZustand.ANSEHEN
@@ -164,6 +169,9 @@ data class SeerrTitel(
 				anfrageId = anfrage?.optInt("id"),
 				anfrageSeit = anfrage?.optString("createdAt")?.let { runCatching { Instant.parse(it) }.getOrNull() },
 				anfrageVonMir = meine != null,
+				bewertung = o.optDouble("voteAverage", 0.0).takeIf { it > 0.0 && o.optInt("voteCount", 1) > 0 },
+				genreIds = o.optJSONArray("genreIds")?.let { g -> (0 until g.length()).map { g.optInt(it) } }
+					?: o.optJSONArray("genres")?.let { g -> (0 until g.length()).mapNotNull { g.optJSONObject(it)?.optInt("id") } }.orEmpty(),
 			)
 		}
 	}
@@ -171,6 +179,15 @@ data class SeerrTitel(
 
 /** Bilder von TMDB (Seerr liefert nur die Pfade). */
 internal const val TMDB_BILD = "https://image.tmdb.org/t/p/"
+
+/** TMDB-Genre-Nummer → Name (aus den Genre-Reihen von «Entdecken» gefüllt). */
+internal object SeerrGenreNamen { val namen = java.util.concurrent.ConcurrentHashMap<Int, String>() }
+
+/** «★ 7,4» (TMDB), leer ohne Bewertung. */
+fun SeerrTitel.bewertungText(): String = bewertung?.let { "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it) }.orEmpty()
+
+/** Bis zu drei Genres als Text. */
+fun SeerrTitel.genreText(): String = genreIds.mapNotNull { SeerrGenreNamen.namen[it] }.distinct().take(3).joinToString(", ")
 
 /** Person aus der Besetzung. */
 data class SeerrPerson(val id: Int, val name: String, val rolle: String, val bild: String?)
@@ -317,6 +334,31 @@ class SeerrDaten(private val context: Context, private val api: ApiClient) {
 		return t to SeerrMehr.ausJson(o, typ)
 	}
 
+	/** YouTube-Schlüssel des Trailers eines Titels (einmal geholt, dann gemerkt). */
+	suspend fun youtubeSchluessel(typ: String, tmdb: Int): String? {
+		val s = "$typ-$tmdb"
+		SeerrVerbindung.trailerSchluessel[s]?.let { return it.ifBlank { null } }
+		val key = detail(typ, tmdb).second.youtube
+		SeerrVerbindung.trailerSchluessel[s] = key.orEmpty()
+		return key
+	}
+
+	/**
+	 * Spielbare Adresse des YouTube-Trailers [key]: der Vermittler lädt ihn einmal auf den Server (der Player kann
+	 * YouTube nicht selbst). [warten] = false: nur anstossen (vorladen). Null ohne Vermittler oder wenn es nicht klappt.
+	 */
+	suspend fun trailer(key: String, warten: Boolean = true): String? {
+		if (!SeerrVerbindung.vermittelt.value) return null
+		val basis = vermittler ?: return null
+		repeat(if (warten) 30 else 1) {
+			val o = JSONObject(anfrage("GET", "/trailer/$key", basis = basis, cookie = null, kopf = jellyfinKopf()).first)
+			if (o.optBoolean("ready")) return "$basis/trailer/$key.mp4"
+			if (o.optBoolean("failed") || !warten) return null
+			delay(2_000)
+		}
+		return null
+	}
+
 	/** Kritiker-Wertung von Rotten Tomatoes, falls Seerr eine kennt. */
 	suspend fun rottenTomatoes(typ: String, tmdb: Int): Int? =
 		runCatching { json("/$typ/$tmdb/ratings").optInt("criticsScore", -1).takeIf { it in 0..100 } }.getOrNull()
@@ -335,7 +377,7 @@ class SeerrDaten(private val context: Context, private val api: ApiClient) {
 		return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { g ->
 			val bild = g.optJSONArray("backdrops")?.optString(0)?.takeIf { it.startsWith("/") }?.let { TMDB_BILD + "w780" + it }
 			SeerrRubrik(if (typ == "movie") "film-genre" else "serie-genre", g.optInt("id"), g.optString("name"), bild)
-		}.filter { it.id > 0 && it.name.isNotBlank() }
+		}.filter { it.id > 0 && it.name.isNotBlank() }.also { l -> l.forEach { SeerrGenreNamen.namen[it.id] = it.name } }
 	}
 
 	/** Logo eines Studios oder Senders (weiss eingefärbt wie bei Seerr); einmal geholt, dann gemerkt. */
@@ -441,16 +483,46 @@ fun SeerrAbzeichen(z: SeerrZustand, modifier: Modifier = Modifier) {
 	}
 }
 
+/** Trailer auf dem grossen ersten Platz von «Entdecken»: nach 2,5 s Verweilen, wie im Banner (Schalter «Trailer im Banner»). */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SeerrBuehnenTrailer(t: SeerrTitel, aktiv: Boolean) {
+	val context = LocalContext.current
+	val daten = koinInject<SeerrDaten>()
+	var url by remember(t.schluessel) { mutableStateOf<String?>(null) }
+	var bereit by remember(t.schluessel) { mutableStateOf(false) }
+	LaunchedEffect(t.schluessel, aktiv) {
+		url = null; bereit = false
+		if (!SelikuEinstellungen.trailerImBanner(context) || !SeerrVerbindung.vermittelt.value) return@LaunchedEffect
+		delay(if (aktiv) 2_500 else 1_500)
+		val key = runCatching { daten.youtubeSchluessel(t.typ, t.tmdb) }.getOrNull() ?: return@LaunchedEffect
+		// Ohne Fokus nur vorladen, damit der Trailer bereit liegt, wenn man in die Reihe kommt
+		val u = runCatching { daten.trailer(key, warten = aktiv) }.getOrNull()
+		if (aktiv) url = u
+	}
+	val sicht by androidx.compose.animation.core.animateFloatAsState(if (bereit) 1f else 0f, androidx.compose.animation.core.tween(700), label = "seerrtrailer")
+	url?.let { u ->
+		TrailerVideo(u, Modifier.matchParentSize().then(Modifier.graphicsLayer { alpha = sicht }), mitTon = true, onBereit = { bereit = true }, onEnde = { url = null; bereit = false })
+	}
+}
+
 @Composable
 fun SeerrKachel(t: SeerrTitel, onClick: () -> Unit, breite: Dp = 120.dp, merken: Pair<SelikuViewModel, Pair<String, String>>? = null, onFokus: () -> Unit = {}, anfragenZeichen: Boolean? = null) {
 	// «+ Anfragen» nur in gemischten Reihen (eigene und fehlende Titel); unter Entdecken fehlt ohnehin alles
 	val zeichen = anfragenZeichen ?: (LocalKachelOffen.current != null)
-	val jahrUndArt = listOf(t.jahr, stringResource(if (t.typ == "tv") R.string.seliku_series else R.string.seliku_movie)).filter { it.isNotBlank() }.joinToString(" · ")
+	val jahrUndArt = listOf(t.jahr, stringResource(if (t.typ == "tv") R.string.seliku_series else R.string.seliku_movie), t.bewertungText()).filter { it.isNotBlank() }.joinToString(" · ")
 	LocalBuehne.current?.let { aktiv ->
 		Buehne(breite, aktiv, t.titel to jahrUndArt) {
 			Bild(t.hintergrund ?: t.poster, Modifier.fillMaxSize(), grund = Farben.Flaeche)
+			// Seliku: nach kurzem Verweilen der Trailer (von YouTube, über den Server), damit man nicht erst hineingehen muss
+			SeerrBuehnenTrailer(t, aktiv)
 			Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xE0000000)))))
-			Text(t.titel, style = Schrift.Reihe, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+			// Auf einen Blick: Bewertung, Genres und worum es geht
+			Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+				Text(t.titel, style = Schrift.Reihe, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				val info = listOf(t.bewertungText(), t.genreText(), t.jahr).filter { it.isNotBlank() }.joinToString("  ·  ")
+				if (info.isNotBlank()) Text(info, style = Schrift.Normal.copy(color = Farben.Akzent, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+				if (t.text.isNotBlank()) Text(t.text, style = Schrift.Klein, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+			}
 			SeerrAbzeichen(t.zustand, Modifier.align(Alignment.TopStart))
 			if (zeichen && t.zustand == SeerrZustand.ANFRAGEN)
 				Box(Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xE0221A16), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) {

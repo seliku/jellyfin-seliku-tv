@@ -20,6 +20,7 @@ follow you from the TV to the phone and the browser.
 ## What is different
 
 - **Audio language that does not stick everywhere**: a language you pick by hand is kept only for further episodes of the same series. Any other film or series starts with its default track again (upstream also remembered the automatically chosen track, so one English-default title made everything start in English).
+- **Discover at a glance**: the large first tile of each Discover row shows the TMDb rating, genres and a short summary, and after a moment plays the trailer right there (YouTube trailers are fetched once by the Seerr bridge with yt-dlp, see `server/seliku_trailer.py`; switch: "Trailer in banner"). Smaller tiles show the rating under the title.
 - **Report playback to the home network**: the TV answers `http://<tv>:8765/` with `ON` or `OFF` (`/json` gives `{"wiedergabe":true}`) depending on whether any app is playing media, so home automation can e.g. turn off a radio — no adb needed. Runs as a small background service, starts with the TV (switchable: "Report playback to home network").
 - **Glass clock during playback**: the time (without weekday) stays at the bottom left, where the sidebar clock sits, also while a movie, episode, live channel or trailer plays — almost transparent so it does not distract (switchable: "Clock during playback").
 - **Home screen like the big streaming services**: a featured banner with personal recommendations (scored from your

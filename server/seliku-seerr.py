@@ -24,6 +24,10 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import seliku_trailer  # noqa: E402  (YouTube trailers for the Discover page)
+
 JELLYFIN = os.environ.get("JELLYFIN_URL", "http://127.0.0.1:8096").rstrip("/")
 SEERR = os.environ["SEERR_URL"].rstrip("/")
 PORT = int(os.environ.get("PORT", "8097"))
@@ -182,6 +186,9 @@ class Bridge(BaseHTTPRequestHandler):
         self.reply(code, data)
 
     def do_GET(self):
+        if seliku_trailer.handles(self.path):
+            tok = self.token()
+            return seliku_trailer.serve(self, bool(tok and jellyfin_name(tok)), log)
         self.handle_request("GET")
 
     def do_POST(self):
