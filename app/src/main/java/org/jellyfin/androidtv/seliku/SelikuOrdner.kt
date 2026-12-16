@@ -204,6 +204,7 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var nachladen by remember(stand) { mutableStateOf(SelikuEinstellungen.untertitelNachladen(context)) }
 	var assDirekt by remember(stand) { mutableStateOf(SelikuEinstellungen.assDirekt(context)) }
 	var melden by remember(stand) { mutableStateOf(SelikuEinstellungen.wiedergabeMelden(context)) }
+	var angleichen by remember(stand) { mutableStateOf(SelikuEinstellungen.lautstaerkeAngleichen(context)) }
 	var ausschnitt by remember(stand) { mutableStateOf(SelikuEinstellungen.ausschnittOhneTrailer(context)) }
 	var wach by remember(stand) { mutableStateOf(SelikuEinstellungen.nurBeiWiedergabeWach(context)) }
 	val userPrefs = remember { org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.preference.UserPreferences>(org.jellyfin.androidtv.preference.UserPreferences::class.java) }
@@ -324,6 +325,9 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		EinstellungsEintrag.Schalter("melden", umfang = "wiedergabe_melden", stringResource(R.string.seliku_set_playback_report), stringResource(R.string.seliku_set_playback_report_desc), melden) {
 			melden = !melden; SelikuEinstellungen.wiedergabeMelden(context, melden); gesetzt("wiedergabe_melden")
 			org.jellyfin.androidtv.seliku.SelikuWiedergabeMelder.starten(context)
+		},
+		EinstellungsEintrag.Schalter("angleichen", umfang = "lautstaerke_angleichen", stringResource(R.string.seliku_set_volume_level), stringResource(R.string.seliku_set_volume_level_desc), angleichen) {
+			angleichen = !angleichen; SelikuEinstellungen.lautstaerkeAngleichen(context, angleichen); gesetzt("lautstaerke_angleichen")
 		},
 
 		EinstellungsEintrag.Gruppe(stringResource(R.string.seliku_set_group_series)),

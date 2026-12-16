@@ -191,6 +191,8 @@
 	<string name="seliku_set_ass_direct_desc">The TV shows styled (ASS) subtitles itself in plain text. Episodes start right away instead of the server burning subtitles into the picture.</string>
 	<string name="seliku_set_playback_report">Report playback to home network</string>
 	<string name="seliku_set_playback_report_desc">Home automation can see whether the TV is playing something (any app), e.g. to turn off the radio</string>
+	<string name="seliku_set_volume_level">Level volume</string>
+	<string name="seliku_set_volume_level_desc">Loud and quiet episodes and movies play at the same volume, like «Auto Volume». The app then processes the audio itself: a soundbar receives stereo instead of 5.1. Applies from the next playback</string>
 	<string name="seliku_set_subtitles_later_desc">Movies start right away, subtitles follow</string>
 	<string name="seliku_set_group_series">Series</string>
 	<string name="seliku_set_theme_music">Theme music</string>

@@ -194,6 +194,9 @@ object SelikuEinstellungen {
 	// Im Heimnetz melden, ob der Fernseher abspielt (Port 8765, für die Hausautomation)
 	@JvmStatic fun wiedergabeMelden(c: Context) = prefs(c).getBoolean("wiedergabe_melden", true)
 	fun wiedergabeMelden(c: Context, an: Boolean) = prefs(c).edit().putBoolean("wiedergabe_melden", an).apply()
+	// Lautstärke beim Abspielen angleichen (App rechnet den Ton, kein Passthrough), Standard aus
+	@JvmStatic fun lautstaerkeAngleichen(c: Context) = prefs(c).getBoolean("lautstaerke_angleichen", false)
+	fun lautstaerkeAngleichen(c: Context, an: Boolean) = prefs(c).edit().putBoolean("lautstaerke_angleichen", an).apply()
 }
 
 /**
