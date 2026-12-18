@@ -197,6 +197,15 @@ object SelikuEinstellungen {
 	// Lautstärke beim Abspielen angleichen (App rechnet den Ton, kein Passthrough), Standard aus
 	@JvmStatic fun lautstaerkeAngleichen(c: Context) = prefs(c).getBoolean("lautstaerke_angleichen", false)
 	fun lautstaerkeAngleichen(c: Context, an: Boolean) = prefs(c).edit().putBoolean("lautstaerke_angleichen", an).apply()
+	// HDR/Dolby Vision immer als SDR (Server wandelt um), Standard aus; ohne HDR-Bildschirm geschieht das ohnehin
+	@JvmStatic fun hdrAlsSdr(c: Context) = prefs(c).getBoolean("hdr_als_sdr", false)
+	fun hdrAlsSdr(c: Context, an: Boolean) = prefs(c).edit().putBoolean("hdr_als_sdr", an).apply()
+	/** Meldet der angeschlossene Bildschirm HDR (HDR10, HLG oder Dolby Vision)? Im Zweifel ja. */
+	@JvmStatic fun bildschirmKannHdr(c: Context): Boolean = try {
+		val d = (c.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(android.view.Display.DEFAULT_DISPLAY)
+		val typen = if (android.os.Build.VERSION.SDK_INT >= 34) d.mode.supportedHdrTypes else @Suppress("DEPRECATION") d.hdrCapabilities?.supportedHdrTypes
+		typen == null || typen.isNotEmpty()
+	} catch (e: Exception) { true }
 }
 
 /**

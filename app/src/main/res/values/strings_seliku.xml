@@ -193,6 +193,8 @@
 	<string name="seliku_set_playback_report_desc">Home automation can see whether the TV is playing something (any app), e.g. to turn off the radio</string>
 	<string name="seliku_set_volume_level">Level volume</string>
 	<string name="seliku_set_volume_level_desc">Loud and quiet episodes and movies play at the same volume, like «Auto Volume». The app then processes the audio itself: a soundbar receives stereo instead of 5.1. Applies from the next playback</string>
+	<string name="seliku_set_hdr_sdr">Play HDR as SDR</string>
+	<string name="seliku_set_hdr_sdr_desc">For TVs where HDR and Dolby Vision look too dark: the server converts the picture to normal SDR. TVs without HDR always get this. Applies from the next playback</string>
 	<string name="seliku_set_subtitles_later_desc">Movies start right away, subtitles follow</string>
 	<string name="seliku_set_group_series">Series</string>
 	<string name="seliku_set_theme_music">Theme music</string>

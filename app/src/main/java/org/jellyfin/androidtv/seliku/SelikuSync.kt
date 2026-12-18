@@ -120,6 +120,7 @@ object SelikuSync {
 		schalter("ass_direkt", true, SelikuEinstellungen::assDirekt, SelikuEinstellungen::assDirekt),
 		schalter("wiedergabe_melden", true, SelikuEinstellungen::wiedergabeMelden, SelikuEinstellungen::wiedergabeMelden),
 		schalter("lautstaerke_angleichen", false, SelikuEinstellungen::lautstaerkeAngleichen, SelikuEinstellungen::lautstaerkeAngleichen),
+		schalter("hdr_als_sdr", false, SelikuEinstellungen::hdrAlsSdr, SelikuEinstellungen::hdrAlsSdr),
 		schalter("mein_verlauf", true, SelikuEinstellungen::meinVerlauf, SelikuEinstellungen::meinVerlauf),
 		schalter("banner_seerr", true, SelikuEinstellungen::bannerSeerr, SelikuEinstellungen::bannerSeerr),
 		schalter("audio_player", true, SelikuEinstellungen::neuerAudioPlayer, SelikuEinstellungen::neuerAudioPlayer),

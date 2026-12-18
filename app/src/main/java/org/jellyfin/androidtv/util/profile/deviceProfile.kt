@@ -67,6 +67,7 @@ fun createDeviceProfile(
 	assDirectPlay = org.jellyfin.androidtv.seliku.SelikuEinstellungen.assDirekt(context),
 	pgsDirectPlay = userPreferences[UserPreferences.pgsDirectPlay],
 	jellyfinTenEleven = serverVersion >= ServerVersion(10, 11, 0),
+	hdrAlsSdr = org.jellyfin.androidtv.seliku.SelikuEinstellungen.hdrAlsSdr(context) || !org.jellyfin.androidtv.seliku.SelikuEinstellungen.bildschirmKannHdr(context),
 )
 
 fun createDeviceProfile(
@@ -77,6 +78,9 @@ fun createDeviceProfile(
 	assDirectPlay: Boolean,
 	pgsDirectPlay: Boolean,
 	jellyfinTenEleven: Boolean,
+	// Seliku: HDR/Dolby Vision vom Server in SDR umwandeln lassen (Tonemapping), sonst wird das Bild auf
+	// Fernsehern ohne (eingeschaltetes) HDR viel zu dunkel und blass
+	hdrAlsSdr: Boolean = false,
 ) = buildDeviceProfile {
 	val allowedAudioCodecs = when {
 		downMixAudio -> downmixSupportedAudioCodecs
@@ -405,6 +409,8 @@ fun createDeviceProfile(
 
 			if (!mediaTest.supportsAV1HDR10()) add(VideoRangeType.HDR10.serialName)
 		}
+
+		if (hdrAlsSdr) addAll(SELIKU_HDR_TYPEN.filter { jellyfinTenEleven || it !in SELIKU_HDR_TYPEN_10_11 })
 	}
 
 	// TODO Use VideoRangeType enum with Jellyfin 10.11 based SDK
@@ -433,6 +439,8 @@ fun createDeviceProfile(
 			add("DOVIWithHDR10Plus")
 			add("DOVIWithELHDR10Plus")
 		}
+
+		if (hdrAlsSdr) addAll(SELIKU_HDR_TYPEN.filter { jellyfinTenEleven || it !in SELIKU_HDR_TYPEN_10_11 })
 	}
 
 	// Display
@@ -514,3 +522,7 @@ private fun DeviceProfileBuilder.subtitleProfile(
 	if (hls) subtitleProfile(format, SubtitleDeliveryMethod.HLS)
 	if (encode) subtitleProfile(format, SubtitleDeliveryMethod.ENCODE)
 }
+
+/** Seliku: alle HDR-Arten, die bei «HDR als SDR» der Server umwandeln soll. */
+private val SELIKU_HDR_TYPEN = listOf("HDR10", "HDR10Plus", "HLG", "DOVI", "DOVIWithHDR10", "DOVIWithHLG", "DOVIWithHDR10Plus", "DOVIWithEL", "DOVIWithELHDR10Plus")
+private val SELIKU_HDR_TYPEN_10_11 = setOf("DOVIWithHDR10Plus", "DOVIWithEL", "DOVIWithELHDR10Plus")

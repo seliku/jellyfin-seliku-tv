@@ -193,6 +193,8 @@
 	<string name="seliku_set_playback_report_desc">Die Hausautomation sieht, ob der Fernseher gerade etwas abspielt (jede App), und kann z. B. das Radio ausschalten</string>
 	<string name="seliku_set_volume_level">Lautstärke angleichen</string>
 	<string name="seliku_set_volume_level_desc">Laute und leise Folgen und Filme klingen gleich laut, wie «Auto Volume». Die App rechnet den Ton dann selbst: an der Soundbar kommt Stereo statt 5.1 an. Gilt ab der nächsten Wiedergabe</string>
+	<string name="seliku_set_hdr_sdr">HDR als SDR abspielen</string>
+	<string name="seliku_set_hdr_sdr_desc">Für Fernseher, auf denen HDR- und Dolby-Vision-Filme zu dunkel aussehen: der Server wandelt das Bild in normales SDR um. Fernseher ohne HDR bekommen das immer. Gilt ab der nächsten Wiedergabe</string>
 	<string name="seliku_set_subtitles_later_desc">Filme starten sofort, Untertitel kommen nach</string>
 	<string name="seliku_set_group_series">Serien</string>
 	<string name="seliku_set_theme_music">Titelmusik</string>
