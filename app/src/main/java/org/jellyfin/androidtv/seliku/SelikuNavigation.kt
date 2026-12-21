@@ -81,6 +81,8 @@ class SelikuViewModel : ViewModel() {
 	var datenStand by androidx.compose.runtime.mutableIntStateOf(0)
 	/** Im Titelmenü gelöschte Titel: Listen, die nicht neu laden (Bibliotheksraster), nehmen sie heraus. */
 	val geloescht = mutableStateListOf<java.util.UUID>()
+	/** Gemerkte Kacheln, die gerade gezeichnet sind (Schlüssel «seite|kachel»): eine Reihe kann den Fokus so gezielt setzen. */
+	val kachelAnfragen = mutableMapOf<String, androidx.compose.ui.focus.FocusRequester>()
 	val ersterSchluessel = mutableMapOf<String, String>()
 	private val ersteAnfragen = mutableMapOf<String, androidx.compose.ui.focus.FocusRequester>()
 	fun ersteAnfrageFuer(seite: String, kachel: String): androidx.compose.ui.focus.FocusRequester {

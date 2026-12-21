@@ -104,6 +104,11 @@ fun Waehlbar(
 	val anfrage = remember(merken?.second) { merken?.let { (vm, wo) -> vm.ersteAnfrageFuer(wo.first, wo.second) } ?: FocusRequester() }
 	if (merken != null) {
 		val (vm, wo) = merken
+		androidx.compose.runtime.DisposableEffect(wo, anfrage) {
+			val k = wo.first + "|" + wo.second
+			vm.kachelAnfragen[k] = anfrage
+			onDispose { if (vm.kachelAnfragen[k] === anfrage) vm.kachelAnfragen.remove(k) }
+		}
 		LaunchedEffect(Unit) {
 			// Nur beim Betreten der Seite; taucht die Kachel später beim Rollen wieder auf, darf sie den Fokus nicht wegziehen
 			if (vm.fokus[wo.first] == wo.second && wo.first !in vm.wiederhergestellt) {
@@ -443,6 +448,16 @@ fun Reihe(
 			if (nr >= 0 && nr != offenNr) {
 				offenNr = nr; vm.wahl[offenSchluessel] = nr
 				runCatching { zustand.scrollToItem(nr) }
+				// Stand der Fokus zuletzt auf dieser Kachel (man hat sie gestartet und kommt aus dem Player zurück), geht er mit
+				// an die neue Stelle. Sonst bliebe er am alten Platz stehen – auf einem anderen Titel (S 21.12.).
+				val merk = "$titel|$id"
+				if (vm.fokus[seite.schluessel] == merk) {
+					vm.wiederhergestellt += seite.schluessel
+					repeat(20) {
+						kotlinx.coroutines.delay(50)
+						if (vm.kachelAnfragen["${seite.schluessel}|$merk"]?.let { a -> runCatching { a.requestFocus() }.getOrDefault(false) } == true) return@LaunchedEffect
+					}
+				}
 			}
 		}
 		val mitBuehne = buehne && SelikuEinstellungen.netflixKacheln(androidx.compose.ui.platform.LocalContext.current)

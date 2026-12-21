@@ -124,16 +124,17 @@ fun SerienSeite(vm: SelikuViewModel, seite: Seite.Serie, oeffnen: (BaseItemDto) 
 	var fehltSerie by remember { mutableStateOf(false) }
 	// «Abspielen» ist der erste Platz der Seite: die Startlogik holt den Fokus dorthin, nicht zu «Ähnliche Titel»
 	val start = remember(seite.schluessel) { vm.ersteAnfrageFuer(seite.schluessel, "abspielen") }
+	val abspielenFokus = remember { mutableStateOf(false) }
+	StartFokusHalten(vm, seite, start, abspielenFokus)
+	val taste by androidx.compose.runtime.rememberUpdatedState(LocalTasteGedrueckt.current)
 
 	// Auch nach Änderungen im Titelmenü (Favorit, Gesehen) neu laden
 	LaunchedEffect(seite.id, neuLaden, vm.datenStand) {
 		runCatching {
-			val zuerst = serie == null
 			serie = daten.item(seite.id)
 			naechste = daten.naechsteFolge(seite.id)
 			staffeln = daten.staffeln(seite.id)
 			if (staffel == null || staffeln.none { it.id == staffel }) staffel = naechste?.seasonId ?: staffeln.firstOrNull()?.id
-			if (zuerst && vm.fokus[seite.schluessel] == null) launch { startFokus(start) }
 			aehnlich = daten.aehnlich(seite.id)
 		}.onFailure { Timber.w(it, "Serie laden"); if (istWeg(it)) fehltSerie = true }
 	}
@@ -157,7 +158,7 @@ fun SerienSeite(vm: SelikuViewModel, seite: Seite.Serie, oeffnen: (BaseItemDto) 
 						text = n?.let { fortsetzenText(it) ?: "${stringResource(R.string.seliku_play)}  ${it.parentIndexNumber?.let { s -> stringResource(R.string.seliku_season_short, s) } ?: ""} ${it.indexNumber?.let { f -> stringResource(R.string.seliku_episode_short, f) } ?: ""}".trimEnd() } ?: stringResource(R.string.seliku_play),
 						symbol = "▶",
 						hervorgehoben = true,
-						modifier = Modifier.focusRequester(start),
+						modifier = Modifier.focusRequester(start).onFocusChanged { abspielenFokus.value = it.isFocused },
 						onClick = { n?.let { abspielen.video(context, it) } ?: abspielen.zufall(context, sr) },
 					)
 					// «Zufällig» nur auf Wunsch (Einstellung); sonst steht es im Menü «⋯ Mehr»
@@ -176,7 +177,9 @@ fun SerienSeite(vm: SelikuViewModel, seite: Seite.Serie, oeffnen: (BaseItemDto) 
 			if (staffeln.size > 1) item {
 				LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 					items(staffeln, key = { it.id }) { s ->
-						Knopf(staffelName(s), onClick = { staffel = s.id }, aktiv = s.id == staffel, onFokus = { staffel = s.id })
+						Knopf(staffelName(s), onClick = { staffel = s.id }, aktiv = s.id == staffel, // Nur wer selbst mit der Fernbedienung hinwandert, wechselt die Staffel. Landet der Fokus von allein hier (beim
+							// Laden, nach dem Player), bliebe sonst Staffel 1 stehen statt der zuletzt gewählten (S 21.12.)
+							onFokus = { if (taste) staffel = s.id })
 					}
 				}
 				Spacer(Modifier.height(16.dp))
@@ -225,12 +228,12 @@ fun TitelSeite(vm: SelikuViewModel, seite: Seite.Titel, oeffnen: (BaseItemDto) -
 	var fehltTitel by remember { mutableStateOf(false) }
 	// «Abspielen» ist der erste Platz der Seite: die Startlogik holt den Fokus dorthin, nicht zu «Ähnliche Titel»
 	val start = remember(seite.schluessel) { vm.ersteAnfrageFuer(seite.schluessel, "abspielen") }
+	val abspielenFokus = remember { mutableStateOf(false) }
+	StartFokusHalten(vm, seite, start, abspielenFokus)
 
 	LaunchedEffect(seite.id, neuLaden, vm.datenStand) {
 		runCatching {
-			val zuerst = titel == null
 			titel = daten.item(seite.id)
-			if (zuerst && vm.fokus[seite.schluessel] == null) launch { startFokus(start) }
 			aehnlich = daten.aehnlich(seite.id)
 		}.onFailure { Timber.w(it, "Titel laden"); if (istWeg(it)) fehltTitel = true }
 	}
@@ -244,7 +247,7 @@ fun TitelSeite(vm: SelikuViewModel, seite: Seite.Titel, oeffnen: (BaseItemDto) -
 			item {
 				val fortsetzen = fortsetzenText(t)
 				Kopf(t, zusatz = t.people?.filter { it.type?.name == "DIRECTOR" }?.take(2)?.joinToString(", ") { it.name.orEmpty() }?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.seliku_director, it) }, liste = vm.liste(seite)) {
-					Knopf(fortsetzen ?: stringResource(R.string.seliku_play), symbol = "▶", hervorgehoben = true, modifier = Modifier.focusRequester(start), onClick = { abspielen.video(context, t) })
+					Knopf(fortsetzen ?: stringResource(R.string.seliku_play), symbol = "▶", hervorgehoben = true, modifier = Modifier.focusRequester(start).onFocusChanged { abspielenFokus.value = it.isFocused }, onClick = { abspielen.video(context, t) })
 					if (fortsetzen != null) Knopf(stringResource(R.string.seliku_from_start), symbol = "↺", onClick = { abspielen.video(context, t, vonVorn = true) })
 					val gesehen = t.userData?.played == true
 					SymbolKnopf(R.drawable.ic_check, stringResource(if (gesehen) R.string.seliku_tip_mark_unwatched else R.string.seliku_tip_mark_watched), aktiv = gesehen, onClick = {
@@ -264,14 +267,23 @@ fun TitelSeite(vm: SelikuViewModel, seite: Seite.Titel, oeffnen: (BaseItemDto) -
 }
 
 /**
- * Den ersten Knopf («Abspielen») fokussieren, sobald er gezeichnet ist – er entsteht erst im Bild nach dem Laden. Antwortet
- * der Server langsam, hat die allgemeine Startlogik den Fokus sonst schon irgendwo in der Seite abgelegt, z. B. bei der
- * Besetzung (S 12.11.). Nur gleich nach dem Laden, damit nichts gestohlen wird, wohin man selbst gegangen ist.
+ * Beim Betreten einer Detailseite gehört der Fokus auf «Abspielen». Der Knopf entsteht erst nach dem Laden; antwortet der
+ * Server langsam (Chromecast, Serie zum ersten Mal), legte die allgemeine Startlogik den Fokus sonst irgendwo in die Seite,
+ * z. B. auf die erste Staffel, und die Seite rollte nach unten (S 12.11., 21.12.). Darum bis zu 8 s lang: hat «Abspielen»
+ * den Fokus nicht, holen wir ihn zurück – aber nur, solange niemand eine Taste gedrückt hat. Kehrt man auf die Seite
+ * zurück (gemerkte Kachel), holt die gemerkte Kachel den Fokus selbst.
  */
-private suspend fun startFokus(start: androidx.compose.ui.focus.FocusRequester) {
-	repeat(30) {
-		kotlinx.coroutines.delay(50)
-		if (runCatching { start.requestFocus() }.getOrDefault(false)) return
+@Composable
+private fun StartFokusHalten(vm: SelikuViewModel, seite: Seite, start: FocusRequester, hatFokus: androidx.compose.runtime.State<Boolean>) {
+	val taste by androidx.compose.runtime.rememberUpdatedState(LocalTasteGedrueckt.current)
+	LaunchedEffect(seite.schluessel) {
+		if (vm.fokus[seite.schluessel] != null) return@LaunchedEffect
+		repeat(160) { i ->
+			kotlinx.coroutines.delay(50)
+			// Die ersten 300 ms nicht: so lange kann noch der Druck gelten, der die Seite geöffnet hat
+			if (taste && i >= 6) return@LaunchedEffect
+			if (!hatFokus.value) runCatching { start.requestFocus() }
+		}
 	}
 }
 

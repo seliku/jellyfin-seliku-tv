@@ -680,6 +680,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
 
         PlaybackControllerHelperKt.applyMediaSegments(this, item, () -> {
+            // Seliku: Wiedergabe wurde verlassen, während die Abschnitte noch geladen wurden (Absturz 19.12.)
+            if (mVideoManager == null) return null;
             // Set video start delay
             long videoStartDelay = userPreferences.getValue().get(UserPreferences.Companion.getVideoStartDelay());
             if (videoStartDelay > 0) {

@@ -288,8 +288,12 @@ private fun Oberflaeche(vm: SelikuViewModel) {
 			if (inhaltHatFokus || tasteGedrueckt) return@LaunchedEffect
 			// Erste Kachel der Seite (auf der Startseite: erster Titel unter «Weiterschauen», nicht der Banner)
 			val erste = vm.ersteAnfrage(vm.aktuell.schluessel)
-			if ((!gemerkt || i >= 5) && erste != null && runCatching { erste.requestFocus() }.getOrDefault(false) && inhaltHatFokus) return@LaunchedEffect
-			if ((!gemerkt || i >= 5) && i >= 8 && runCatching { inhalt.requestFocus() }.getOrDefault(false) && inhaltHatFokus) return@LaunchedEffect
+			// Mit gemerkter Kachel länger warten (6 s): auf dem Chromecast kommt z. B. die Folgenreihe einer Serie nach dem Player
+			// erst nach 1–3 s. Griffen wir vorher zu, stünde der Fokus auf irgendeiner anderen Kachel – und die gemerkte holt
+			// ihn dann nicht mehr zurück (S 21.12.: nach dem Schauen von Folge 2 stand er auf Folge 1)
+			val warten = if (gemerkt) 40 else 0
+			if (i >= warten && erste != null && runCatching { erste.requestFocus() }.getOrDefault(false) && inhaltHatFokus) return@LaunchedEffect
+			if (i >= maxOf(warten, 8) && runCatching { inhalt.requestFocus() }.getOrDefault(false) && inhaltHatFokus) return@LaunchedEffect
 		}
 	}
 
