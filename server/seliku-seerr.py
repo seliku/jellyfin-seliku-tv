@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import seliku_trailer  # noqa: E402  (YouTube trailers for the Discover page)
+import seliku_lyrics_de  # noqa: E402  (German lyrics translation for the music player, optional Gemini key)
 
 JELLYFIN = os.environ.get("JELLYFIN_URL", "http://127.0.0.1:8096").rstrip("/")
 SEERR = os.environ["SEERR_URL"].rstrip("/")
@@ -186,6 +187,9 @@ class Bridge(BaseHTTPRequestHandler):
         self.reply(code, data)
 
     def do_GET(self):
+        if seliku_lyrics_de.handles(self.path):
+            tok = self.token()
+            return seliku_lyrics_de.serve(self, tok, bool(tok and jellyfin_name(tok)), log)
         if seliku_trailer.handles(self.path):
             tok = self.token()
             return seliku_trailer.serve(self, bool(tok and jellyfin_name(tok)), log)

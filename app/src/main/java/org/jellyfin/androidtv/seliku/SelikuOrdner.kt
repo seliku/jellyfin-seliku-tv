@@ -191,6 +191,7 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var audioPlayer by remember(stand) { mutableStateOf(SelikuEinstellungen.neuerAudioPlayer(context)) }
 	var endlos by remember(stand) { mutableStateOf(SelikuEinstellungen.endlosMusik(context)) }
 	var liedtexte by remember(stand) { mutableStateOf(SelikuEinstellungen.liedtexte(context)) }
+	var liedDeutsch by remember(stand) { mutableStateOf(SelikuEinstellungen.liedtextDeutsch(context)) }
 	var blenden by remember(stand) { mutableStateOf(SelikuEinstellungen.ueberblenden(context)) }
 	val blendStufen = listOf(0, 3, 6, 9, 12)
 	var hoerenStart by remember(stand) { mutableStateOf(SelikuEinstellungen.hoerenStart(context)) }
@@ -317,6 +318,9 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		},
 		EinstellungsEintrag.Schalter("liedtexte", umfang = "liedtexte", stringResource(R.string.seliku_set_lyrics), stringResource(R.string.seliku_set_lyrics_desc), liedtexte) {
 			liedtexte = !liedtexte; SelikuEinstellungen.liedtexte(context, liedtexte); gesetzt("liedtexte")
+		},
+		EinstellungsEintrag.Schalter("liedtext_deutsch", umfang = "liedtext_deutsch", stringResource(R.string.seliku_set_lyrics_german), stringResource(R.string.seliku_set_lyrics_german_desc), liedDeutsch) {
+			liedDeutsch = !liedDeutsch; SelikuEinstellungen.liedtextDeutsch(context, liedDeutsch); gesetzt("liedtext_deutsch")
 		},
 		EinstellungsEintrag.Schalter("wach", umfang = "nur_bei_wiedergabe_wach", stringResource(R.string.seliku_set_keep_awake), stringResource(R.string.seliku_set_keep_awake_desc), wach) {
 			wach = !wach; SelikuEinstellungen.nurBeiWiedergabeWach(context, wach); gesetzt("nur_bei_wiedergabe_wach")

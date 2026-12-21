@@ -359,6 +359,25 @@ class SeerrDaten(private val context: Context, private val api: ApiClient) {
 		return null
 	}
 
+	/**
+	 * Deutsche Übersetzung des Liedtexts [id], Zeile für Zeile wie Jellyfins Text. Der Vermittler übersetzt beim
+	 * ersten Mal (ein paar Sekunden). Null: kein Vermittler, Text schon deutsch oder Übersetzung nicht möglich.
+	 */
+	suspend fun liedtextDeutsch(id: String): List<String>? {
+		// Gleich nach dem Start sucht die App den Vermittler noch (bis etwa eine Minute)
+		var warten = 0
+		while (!SeerrVerbindung.vermittelt.value && warten++ < 25) delay(3_000)
+		if (!SeerrVerbindung.vermittelt.value) return null
+		val basis = vermittler ?: return null
+		repeat(15) {
+			val o = runCatching { JSONObject(anfrage("GET", "/liedtext/$id", basis = basis, cookie = null, kopf = jellyfinKopf()).first) }.getOrNull() ?: return null
+			o.optJSONArray("zeilen")?.let { a -> return List(a.length()) { a.optString(it) } }
+			if (!o.optBoolean("wird")) return null
+			delay(3_000)
+		}
+		return null
+	}
+
 	/** Kritiker-Wertung von Rotten Tomatoes, falls Seerr eine kennt. */
 	suspend fun rottenTomatoes(typ: String, tmdb: Int): Int? =
 		runCatching { json("/$typ/$tmdb/ratings").optInt("criticsScore", -1).takeIf { it in 0..100 } }.getOrNull()

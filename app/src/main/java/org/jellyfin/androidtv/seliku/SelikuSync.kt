@@ -127,6 +127,7 @@ object SelikuSync {
 		Eintrag("ueberblenden", true, { SelikuEinstellungen.ueberblenden(it).toString() }, { c, w -> w.toIntOrNull()?.let { SelikuEinstellungen.ueberblenden(c, it) } }),
 		schalter("endlos_musik", true, SelikuEinstellungen::endlosMusik, SelikuEinstellungen::endlosMusik),
 		schalter("liedtexte", true, SelikuEinstellungen::liedtexte, SelikuEinstellungen::liedtexte),
+		schalter("liedtext_deutsch", true, SelikuEinstellungen::liedtextDeutsch, SelikuEinstellungen::liedtextDeutsch),
 		schalter("hoeren_start", true, SelikuEinstellungen::hoerenStart, SelikuEinstellungen::hoerenStart),
 		// Vorgabe 📺 nur dieses Gerät
 		schalter("schlanker_player", false, SelikuEinstellungen::schlankerPlayer, SelikuEinstellungen::schlankerPlayer),

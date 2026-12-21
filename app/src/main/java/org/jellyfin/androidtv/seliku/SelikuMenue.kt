@@ -161,6 +161,10 @@ object SelikuEinstellungen {
 	fun liedtexte(c: Context) = prefs(c).getBoolean("liedtexte", true)
 	fun liedtexte(c: Context, an: Boolean) = prefs(c).edit().putBoolean("liedtexte", an).apply()
 
+	/** An (Vorgabe): unter fremdsprachigen Liedtexten klein die deutsche Übersetzung (übersetzt der Server). */
+	fun liedtextDeutsch(c: Context) = prefs(c).getBoolean("liedtext_deutsch", true)
+	fun liedtextDeutsch(c: Context, an: Boolean) = prefs(c).edit().putBoolean("liedtext_deutsch", an).apply()
+
 	/** An (Vorgabe): Musik spielt nach dem letzten Titel mit passenden Titeln weiter (wie Plexamp). */
 	fun endlosMusik(c: Context) = prefs(c).getBoolean("endlos_musik", true)
 	fun endlosMusik(c: Context, an: Boolean) = prefs(c).edit().putBoolean("endlos_musik", an).apply()

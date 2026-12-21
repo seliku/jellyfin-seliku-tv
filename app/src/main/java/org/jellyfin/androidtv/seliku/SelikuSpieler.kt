@@ -300,6 +300,13 @@ private fun Spieler() {
 				if (art == HoerArt.MUSIK && item.hasLyrics != false && SelikuEinstellungen.liedtexte(context))
 					value = runCatching { api.lyricsApi.getLyrics(item.id).content }.getOrNull()?.takeIf { it.lyrics.isNotEmpty() }
 			}
+			val seerr = koinInject<SeerrDaten>()
+			val deutsch by produceState<List<String>?>(null, item.id, lied != null) {
+				value = null
+				val l = lied ?: return@produceState
+				if (SelikuEinstellungen.liedtextDeutsch(context))
+					value = runCatching { seerr.liedtextDeutsch(item.id.toString().replace("-", "")) }.getOrNull()?.takeIf { it.size == l.lyrics.size }
+			}
 			Row(Modifier.fillMaxWidth().weight(1f)) {
 				Column(Modifier.weight(1f)) { Unten(item, art, buch) }
 				lied?.let { l ->
@@ -311,6 +318,7 @@ private fun Spieler() {
 						paused = zustand != PlayState.PLAYING,
 						fontSize = 17.sp,
 						color = Color.White,
+						uebersetzung = deutsch,
 						modifier = Modifier.width(420.dp).fillMaxHeight().padding(bottom = 16.dp).fadingEdges(vertical = 40.dp),
 					)
 				}

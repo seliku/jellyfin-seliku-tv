@@ -169,8 +169,8 @@ info "Trailarr (github.com/nandyalu/trailarr) downloads them automatically."
 # ---------------------------------------------------------------------------------------------------------------
 install_helpers() {
 	install -d -m 755 "$PREFIX"
-	install -m 755 "$HERE"/seliku-seerr.py "$HERE"/seliku-theme-music.py "$HERE"/seliku-lyrics.py "$PREFIX"/
-	install -m 644 "$HERE"/seliku_common.py "$HERE"/seliku_trailer.py "$PREFIX"/
+	install -m 755 "$HERE"/seliku-seerr.py "$HERE"/seliku-theme-music.py "$HERE"/seliku-lyrics.py "$HERE"/seliku-lyrics-de.py "$PREFIX"/
+	install -m 644 "$HERE"/seliku_common.py "$HERE"/seliku_trailer.py "$HERE"/seliku_lyrics_de.py "$PREFIX"/
 	install -d -m 755 "$(dirname "$CONF")"
 	umask 077
 	printf 'JELLYFIN_URL=%s\nJELLYFIN_API_KEY=%s\nPATH_MAP=%s\n' "$JELLYFIN_URL" "$JELLYFIN_API_KEY" "${PATH_MAP:-}" >"$CONF"

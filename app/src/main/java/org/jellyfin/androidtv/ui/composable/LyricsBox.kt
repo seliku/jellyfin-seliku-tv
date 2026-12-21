@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +51,8 @@ private fun LyricsLine(
 	color: Color,
 	active: Boolean = false,
 	gap: Dp = 15.dp,
+	// Seliku: Übersetzung klein darunter
+	unter: String? = null,
 ) {
 	val color by animateColorAsState(
 		targetValue = if (active) color else color.copy(alpha = 0.5f),
@@ -62,7 +66,7 @@ private fun LyricsLine(
 		label = "LyricsLineScale",
 	)
 
-	Text(
+	if (unter.isNullOrBlank()) Text(
 		text = text,
 		textAlign = TextAlign.Center,
 		fontSize = fontSize,
@@ -70,7 +74,15 @@ private fun LyricsLine(
 		modifier = Modifier
 			.padding(bottom = gap)
 			.scale(scale)
-	)
+	) else Column(
+		horizontalAlignment = Alignment.CenterHorizontally,
+		modifier = Modifier
+			.padding(bottom = gap)
+			.scale(scale)
+	) {
+		Text(text = text, textAlign = TextAlign.Center, fontSize = fontSize, color = color)
+		Text(text = unter, textAlign = TextAlign.Center, fontSize = fontSize * 0.8f, color = color.copy(alpha = color.alpha * 0.75f))
+	}
 }
 
 @Composable
@@ -118,6 +130,7 @@ fun LyricsBox(
 	currentTimestamp: Duration = Duration.ZERO,
 	fontSize: TextUnit = LocalTextStyle.current.fontSize,
 	color: Color = LocalTextStyle.current.color,
+	uebersetzung: List<String>? = null,
 ) {
 	var lineMeasurements by remember { mutableStateOf<List<Measured>>(emptyList()) }
 	val activeLine = lines.indexAtTimestamp(currentTimestamp)
@@ -148,6 +161,7 @@ fun LyricsBox(
 			active = index == activeLine,
 			fontSize = fontSize,
 			color = color,
+			unter = uebersetzung?.getOrNull(index),
 		)
 	}
 }
@@ -161,6 +175,7 @@ fun LyricsBox(
 	paused: Boolean = false,
 	fontSize: TextUnit = LocalTextStyle.current.fontSize,
 	color: Color = LocalTextStyle.current.color,
+	uebersetzung: List<String>? = null,
 ) = Box(modifier) {
 	var totalHeight by remember { mutableFloatStateOf(0f) }
 	val progress = rememberPlayerProgress(!paused, currentTimestamp, duration)
@@ -176,6 +191,7 @@ fun LyricsBox(
 			text = line,
 			fontSize = fontSize,
 			color = color,
+			unter = uebersetzung?.getOrNull(index),
 		)
 	}
 }
@@ -189,6 +205,7 @@ fun LyricsDtoBox(
 	paused: Boolean = false,
 	fontSize: TextUnit = LocalTextStyle.current.fontSize,
 	color: Color = LocalTextStyle.current.color,
+	uebersetzung: List<String>? = null,
 ) = Box(modifier) {
 	val lyrics = lyricDto.lyrics
 	val isTimed = lyrics.firstOrNull()?.start != null
@@ -200,6 +217,7 @@ fun LyricsDtoBox(
 			currentTimestamp = currentTimestamp,
 			fontSize = fontSize,
 			color = color,
+			uebersetzung = uebersetzung,
 		)
 	} else {
 		LyricsBox(
@@ -209,6 +227,7 @@ fun LyricsDtoBox(
 			paused = paused,
 			fontSize = fontSize,
 			color = color,
+			uebersetzung = uebersetzung,
 		)
 	}
 }
