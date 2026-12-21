@@ -157,6 +157,10 @@ object SelikuEinstellungen {
 	fun neuerAudioPlayer(c: Context) = prefs(c).getBoolean("audio_player", true)
 	fun neuerAudioPlayer(c: Context, an: Boolean) = prefs(c).edit().putBoolean("audio_player", an).apply()
 
+	/** An (Vorgabe): Musikplayer zeigt den Liedtext rechts unten, wenn der Server einen hat. */
+	fun liedtexte(c: Context) = prefs(c).getBoolean("liedtexte", true)
+	fun liedtexte(c: Context, an: Boolean) = prefs(c).edit().putBoolean("liedtexte", an).apply()
+
 	/** An (Vorgabe): Musik spielt nach dem letzten Titel mit passenden Titeln weiter (wie Plexamp). */
 	fun endlosMusik(c: Context) = prefs(c).getBoolean("endlos_musik", true)
 	fun endlosMusik(c: Context, an: Boolean) = prefs(c).edit().putBoolean("endlos_musik", an).apply()

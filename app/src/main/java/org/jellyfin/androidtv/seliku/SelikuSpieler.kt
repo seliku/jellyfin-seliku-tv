@@ -76,6 +76,13 @@ import org.jellyfin.playback.core.model.PlaybackOrder
 import org.jellyfin.playback.core.model.RepeatMode
 import org.jellyfin.playback.core.queue.queue
 import org.jellyfin.playback.jellyfin.queue.baseItem
+import org.jellyfin.androidtv.ui.composable.LyricsDtoBox
+import org.jellyfin.androidtv.ui.composable.modifier.fadingEdges
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.extensions.lyricsApi
+import org.jellyfin.sdk.model.api.LyricDto
+import androidx.compose.ui.unit.sp
+import kotlin.time.Duration.Companion.milliseconds
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.MediaType
 import org.koin.compose.koinInject
@@ -286,7 +293,28 @@ private fun Spieler() {
 				}
 			}
 			Spacer(Modifier.height(30.dp))
-			Unten(item, art, buch)
+			// Unten links «Als Nächstes» bzw. Kapitel, rechts der Liedtext (falls der Server einen hat und er nicht abgeschaltet ist)
+			val api = koinInject<ApiClient>()
+			val lied by produceState<LyricDto?>(null, item.id) {
+				value = null
+				if (art == HoerArt.MUSIK && item.hasLyrics != false && SelikuEinstellungen.liedtexte(context))
+					value = runCatching { api.lyricsApi.getLyrics(item.id).content }.getOrNull()?.takeIf { it.lyrics.isNotEmpty() }
+			}
+			Row(Modifier.fillMaxWidth().weight(1f)) {
+				Column(Modifier.weight(1f)) { Unten(item, art, buch) }
+				lied?.let { l ->
+					Spacer(Modifier.width(24.dp))
+					LyricsDtoBox(
+						lyricDto = l,
+						currentTimestamp = pos.milliseconds,
+						duration = dauer.milliseconds,
+						paused = zustand != PlayState.PLAYING,
+						fontSize = 17.sp,
+						color = Color.White,
+						modifier = Modifier.width(420.dp).fillMaxHeight().padding(bottom = 16.dp).fadingEdges(vertical = 40.dp),
+					)
+				}
+			}
 		}
 
 		Column(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 48.dp), horizontalAlignment = Alignment.End) {

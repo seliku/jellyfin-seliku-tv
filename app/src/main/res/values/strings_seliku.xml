@@ -383,6 +383,8 @@
 	<string name="seliku_audio_chapter_count">%1$d chapters</string>
 	<string name="seliku_set_audio_player">New player for music, audiobooks and podcasts</string>
 	<string name="seliku_set_audio_player_desc">Remembers the position in audiobooks and podcasts, chapters, speed, sleep timer. Off: the old Jellyfin player</string>
+	<string name="seliku_set_lyrics">Show lyrics</string>
+	<string name="seliku_set_lyrics_desc">The music player shows the song text when the server has one</string>
 	<string name="seliku_set_endless">Keep music playing</string>
 	<string name="seliku_set_endless_desc">After the last track, similar tracks from the library follow (like Plexamp)</string>
 	<string name="seliku_set_listen_home">«Continue listening» on the home screen</string>
