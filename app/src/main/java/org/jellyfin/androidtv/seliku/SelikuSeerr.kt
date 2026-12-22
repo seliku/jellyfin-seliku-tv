@@ -127,7 +127,7 @@ data class SeerrTitel(
 	val poster: String?,
 	val hintergrund: String?,
 	val text: String,
-	val status: Int,          // mediaInfo.status: 1 unbekannt, 2 wartet, 3 in Arbeit, 4 teilweise, 5 verfügbar
+	val status: Int,          // mediaInfo.status: 1 unbekannt, 2 wartet, 3 in Arbeit, 4 teilweise, 5 verfügbar, 6 gesperrt (7 gelöscht wird zu 1)
 	val laedt: Boolean,       // downloadStatus nicht leer
 	val anfrageId: Int?,
 	val anfrageSeit: Instant?,
@@ -136,7 +136,7 @@ data class SeerrTitel(
 	val genreIds: List<Int> = emptyList(),
 ) {
 	val zustand: SeerrZustand get() = when {
-		status >= 4 -> SeerrZustand.ANSEHEN
+		status == 4 || status == 5 -> SeerrZustand.ANSEHEN
 		status == 3 && laedt -> SeerrZustand.GLEICH
 		// Ohne Download nach ein paar Stunden: die Suche hat nichts gefunden
 		status == 3 && anfrageSeit != null && Duration.between(anfrageSeit, Instant.now()).toHours() >= 6 -> SeerrZustand.NOCH_NICHT
@@ -164,7 +164,8 @@ data class SeerrTitel(
 				poster = o.optString("posterPath").takeIf { it.startsWith("/") }?.let { BILD + "w342" + it },
 				hintergrund = o.optString("backdropPath").takeIf { it.startsWith("/") }?.let { BILD + "w1280" + it },
 				text = o.optString("overview"),
-				status = info?.optInt("status", 1) ?: 1,
+				// 7 = gelöscht (war einmal da, Dateien sind weg): wie nie angefragt, damit man es wieder anfragen kann
+				status = (info?.optInt("status", 1) ?: 1).let { if (it == 7) 1 else it },
 				laedt = (info?.optJSONArray("downloadStatus")?.length() ?: 0) > 0 || (info?.optJSONArray("downloadStatus4k")?.length() ?: 0) > 0,
 				anfrageId = anfrage?.optInt("id"),
 				anfrageSeit = anfrage?.optString("createdAt")?.let { runCatching { Instant.parse(it) }.getOrNull() },
