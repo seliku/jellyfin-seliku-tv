@@ -5,6 +5,8 @@ import { api, sitzung } from './api.js';
 
 export const SCHALTER = [
 	['favoriten_reihe', 'Deine Favoriten', 'Reihe «Deine Favoriten» auf der Startseite', true, true, 'Startseite'],
+	['empfehlungen_start', 'Empfehlungsreihen', '«Weil du … geschaut hast» und «Top 10 bei uns diese Woche» auf der Startseite', true, true, 'Startseite'],
+	['empfehlungen_seerr', 'Ähnliches, das noch fehlt', 'Unter «Weil du … geschaut hast»: ähnliche Titel aus Seerr zum Anfragen', true, true, 'Startseite'],
 	['wahre_geschichten', 'Wahre Geschichten', 'Filme und Serien nach wahren Begebenheiten', true, true, 'Startseite'],
 	['banner_seerr', 'Fehlende Titel im Banner', '1–2 Vorschläge, die es noch nicht gibt (zum Anfragen)', true, true, 'Startseite'],
 	['trailer_banner', 'Trailer im Banner', 'Trailer startet stumm, wenn die Maus auf dem Banner ruht', true, true, 'Startseite'],

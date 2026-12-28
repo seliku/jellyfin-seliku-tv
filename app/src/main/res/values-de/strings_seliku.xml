@@ -275,6 +275,13 @@
 	<string name="seliku_favorites">Favoriten</string>
 	<string name="seliku_seerr_similar_missing">Ähnlich, aber noch nicht da</string>
 	<string name="seliku_true_stories">Wahre Geschichten</string>
+	<string name="seliku_set_recommend_rows">Empfehlungsreihen</string>
+	<string name="seliku_set_recommend_rows_desc">«Weil du … geschaut hast» und «Top 10 bei uns diese Woche» auf der Startseite</string>
+	<string name="seliku_set_recommend_seerr">Ähnliches, das noch fehlt</string>
+	<string name="seliku_set_recommend_seerr_desc">Unter «Weil du … geschaut hast»: ähnliche Titel aus Seerr zum Anfragen</string>
+	<string name="seliku_because_watched">Weil du «%1$s» geschaut hast</string>
+	<string name="seliku_top10_home">Top 10 bei uns diese Woche</string>
+	<string name="seliku_missing_like">Noch nicht bei uns: ähnlich wie «%1$s»</string>
 	<string name="seliku_set_true_stories">Reihe «Wahre Geschichten»</string>
 	<string name="seliku_set_true_stories_desc">Filme und Serien nach wahren Begebenheiten auf der Startseite</string>
 	<string name="seliku_set_own_rating">Eigene Wertung</string>

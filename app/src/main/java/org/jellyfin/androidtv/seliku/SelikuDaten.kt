@@ -391,6 +391,25 @@ class SelikuDaten(private val api: ApiClient) {
 		}.onFailure { timber.log.Timber.w(it, "Server-Banner") }.getOrNull()
 	}
 
+	/** Vom Server vorgerechnete Startreihen (seliku-banner): «Weil du X geschaut hast» ([weilSeed] = X) und «Top 10 bei uns». */
+	data class StartEmpfehlungen(val weilSeed: BaseItemDto?, val weil: List<BaseItemDto>, val top10: List<BaseItemDto>)
+
+	suspend fun startEmpfehlungen(): StartEmpfehlungen? = io {
+		runCatching {
+			val p = api.displayPreferencesApi.getDisplayPreferences(displayPreferencesId = "seliku-banner", client = ausblendClient).content.customPrefs
+			val zeit = p["zeit"]?.toLongOrNull() ?: return@runCatching null
+			if (System.currentTimeMillis() - zeit > 6 * 60 * 60 * 1000L) return@runCatching null
+			fun ids(k: String) = p[k].orEmpty().split(",").filter { it.length == 32 }.mapNotNull { s ->
+				runCatching { UUID.fromString("${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-${s.substring(16, 20)}-${s.substring(20)}") }.getOrNull()
+			}
+			val seed = ids("weil_seed").firstOrNull(); val weil = ids("weil"); val top = ids("top10")
+			val alle = (listOfNotNull(seed) + weil + top).distinct()
+			if (alle.isEmpty()) return@runCatching null
+			val geholt = api.itemsApi.getItems(ids = alle, fields = felder, enableUserData = true).content.items.associateBy { it.id }
+			StartEmpfehlungen(seed?.let { geholt[it] }, weil.mapNotNull { geholt[it] }.filter { it.userData?.played != true }, top.mapNotNull { geholt[it] })
+		}.onFailure { timber.log.Timber.w(it, "Start-Empfehlungen") }.getOrNull()
+	}
+
 	/** Genres mehrerer Serien in einer Abfrage (früher eine Abfrage je Serie – auf dem Chromecast sekundenlang). */
 	private suspend fun serienGenres(ids: List<UUID>): List<String> = if (ids.isEmpty()) emptyList() else runCatching {
 		api.itemsApi.getItems(ids = ids, fields = setOf(ItemFields.GENRES), enableImages = false, enableUserData = false).content.items.flatMap { it.genres.orEmpty() }

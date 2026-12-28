@@ -123,6 +123,8 @@ object SelikuSync {
 		schalter("hdr_als_sdr", false, SelikuEinstellungen::hdrAlsSdr, SelikuEinstellungen::hdrAlsSdr),
 		schalter("mein_verlauf", true, SelikuEinstellungen::meinVerlauf, SelikuEinstellungen::meinVerlauf),
 		schalter("banner_seerr", true, SelikuEinstellungen::bannerSeerr, SelikuEinstellungen::bannerSeerr),
+		schalter("empfehlungen_start", true, SelikuEinstellungen::empfehlungenStart, SelikuEinstellungen::empfehlungenStart),
+		schalter("empfehlungen_seerr", true, SelikuEinstellungen::empfehlungenSeerr, SelikuEinstellungen::empfehlungenSeerr),
 		schalter("audio_player", true, SelikuEinstellungen::neuerAudioPlayer, SelikuEinstellungen::neuerAudioPlayer),
 		Eintrag("ueberblenden", true, { SelikuEinstellungen.ueberblenden(it).toString() }, { c, w -> w.toIntOrNull()?.let { SelikuEinstellungen.ueberblenden(c, it) } }),
 		schalter("endlos_musik", true, SelikuEinstellungen::endlosMusik, SelikuEinstellungen::endlosMusik),

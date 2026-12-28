@@ -77,17 +77,26 @@ async function startReihen() {
 	const s = (p) => D.sicher(p, null);
 	const geraet = geraetVerlauf();
 	const hoerenL = E.an('hoeren_start') !== false ? s(import('./hoeren.js').then(m => m.weiterhoeren())) : null;
-	const [w, fav, tv, wahr, samml, ...neu] = await Promise.all([
+	const [w, fav, tv, wahr, samml, empf, ...neu] = await Promise.all([
 		s(D.weiterschauen().then(l => E.an('weiterschauen_geraet') ? l.filter(i => geraet.has(i.SeriesId || i.Id)) : l)),
 		E.an('favoriten_reihe') ? s(D.favoriten()) : null,
 		bibs.some(b => b.CollectionType === 'livetv') ? s(D.sender().then(l => l.filter(x => x.CurrentProgram).slice(0, 20))) : null,
 		E.an('wahre_geschichten') ? s(D.wahreGeschichten()) : null,
 		s(D.startseitenSammlungen()),
+		E.an('empfehlungen_start') ? s(D.startEmpfehlungen()) : null,
 		...bibs.filter(b => !['livetv', 'playlists'].includes(b.CollectionType)).map(b => s(D.neuIn(b)).then(l => ({ b, l }))),
 	]);
 	const r = [];
 	if (w) r.push({ titel: 'Weiterschauen', l: w, art: 'weiter', g: -2, rang: 0 });
 	if (fav) r.push({ titel: 'Deine Favoriten', l: fav, g: -1, rang: 0 });
+	// Empfehlungen gleich unter den Favoriten (wie am TV); darunter Ähnliches, das es noch nicht gibt (Seerr)
+	if (empf?.seed && empf.weil.length) r.push({ titel: `Weil du «${empf.seed.Name}» geschaut hast`, l: empf.weil, g: -1, rang: 1 });
+	const tm = empf?.seed?.ProviderIds?.Tmdb, typ = empf?.seed?.Type === 'Series' ? 'tv' : 'movie';
+	if (tm && E.an('empfehlungen_seerr') && S.seerr.verbunden) {
+		const f = await s(S.blatt(`/${typ}/${tm}/recommendations`, typ, 1).then(x => x.liste.filter(t => t.zustand !== 'ANSEHEN').slice(0, 20)));
+		if (f?.length) r.push({ titel: `Noch nicht bei uns: ähnlich wie «${empf.seed.Name}»`, l: f, art: 'seerr', g: -1, rang: 1.5 });
+	}
+	if (empf?.top10?.length) r.push({ titel: 'Top 10 bei uns diese Woche', l: empf.top10, art: 'top10', g: -1, rang: 2 });
 	if (tv) r.push({ titel: 'Jetzt im TV', l: tv, art: 'tv', g: 2, rang: 0 });
 	if (wahr) r.push({ titel: 'Wahre Geschichten', l: wahr, g: 1, rang: 3 });
 	const hl = await hoerenL; if (hl?.length) r.push({ titel: 'Weiterhören', l: hl, art: 'hoeren', g: 3, rang: 0 });
@@ -96,6 +105,8 @@ async function startReihen() {
 	return r.filter(x => x.l?.length).sort((a, b) => a.g - b.g || a.rang - b.rang);
 }
 function reiheZeigen(x) {
+	if (x.art === 'seerr') return reihe(x.titel, x.l, t => seerrKachel(t, t => geh(`#/seerr/${t.typ}/${t.tmdb}`)));
+	if (x.art === 'top10') return reihe(x.titel, x.l, (i, n) => h('div', { class: 'top10' }, h('b', {}, String(x.l.indexOf(i) + 1)), kachel(i, 'poster', oeffnen)));
 	if (x.art === 'weiter') return reihe(x.titel, x.l, i => kachel(i, 'quer', abspielen));
 	if (x.art === 'tv') return reihe(x.titel, x.l, i => kachel(i, 'quer', abspielen, { z1: i.CurrentProgram?.Name || i.Name, z2: `${i.ChannelNumber || ''}  ${i.Name}`, bildUrl: sendungsBild(i) }));
 	if (x.art === 'hoeren') return reihe(x.titel, x.l, i => kachel(i, 'quadrat', (j) => import('./seiten2.js').then(m => m.hoerenStarten(j))));

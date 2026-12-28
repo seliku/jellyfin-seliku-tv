@@ -207,6 +207,19 @@ export async function serverBanner(bib) {
 	return ids.map(id => geholt.find(i => i.Id === id)).filter(i => i && !i.UserData?.Played);
 }
 
+/** Vom Server vorgerechnete Startreihen (seliku-banner): «Weil du X geschaut hast» und «Top 10 bei uns» (wie am TV). */
+export async function startEmpfehlungen() {
+	const p = (await praef('seliku-banner').catch(() => null))?.CustomPrefs || {};
+	if (!p.zeit || Date.now() - +p.zeit > 6 * 3600e3) return null;
+	const ids = (k) => (p[k] || '').split(',').filter(x => x.length === 32);
+	const seed = ids('weil_seed')[0], weil = ids('weil'), top = ids('top10');
+	const alle = [...new Set([seed, ...weil, ...top].filter(Boolean))];
+	if (!alle.length) return null;
+	const geholt = await items({ ids: alle.join(','), fields: FELDER + ',ProviderIds' });
+	const zu = (l) => l.map(id => geholt.find(i => i.Id === id)).filter(Boolean);
+	return { seed: seed && geholt.find(i => i.Id === seed), weil: zu(weil).filter(i => !i.UserData?.Played), top10: zu(top) };
+}
+
 export async function bannerEmpfehlungen(bib, anzahl = 6, ausser = new Set()) {
 	const typen = bib ? typenFuer(bib) : 'Movie,Series';
 	const anteile = await sicher(genreAnteile(), {});

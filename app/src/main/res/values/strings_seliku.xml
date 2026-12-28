@@ -275,6 +275,13 @@
 	<string name="seliku_favorites">Favorites</string>
 	<string name="seliku_seerr_similar_missing">Similar, not here yet</string>
 	<string name="seliku_true_stories">True stories</string>
+	<string name="seliku_set_recommend_rows">Recommendation rows</string>
+	<string name="seliku_set_recommend_rows_desc">“Because you watched …” and “Top 10 in our home this week” on the home screen</string>
+	<string name="seliku_set_recommend_seerr">Similar titles not here yet</string>
+	<string name="seliku_set_recommend_seerr_desc">Below “Because you watched …”: similar titles from Seerr to request</string>
+	<string name="seliku_because_watched">Because you watched %1$s</string>
+	<string name="seliku_top10_home">Top 10 in our home this week</string>
+	<string name="seliku_missing_like">Not here yet: like %1$s</string>
 	<string name="seliku_set_true_stories">“True stories” row</string>
 	<string name="seliku_set_true_stories_desc">Movies and series based on true events, on the home screen</string>
 	<string name="seliku_set_own_rating">Your own rating</string>

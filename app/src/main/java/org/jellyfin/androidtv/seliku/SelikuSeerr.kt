@@ -379,6 +379,15 @@ class SeerrDaten(private val context: Context, private val api: ApiClient) {
 		return null
 	}
 
+	/** Von TMDb empfohlene Titel zu [typ]/[tmdb], die es noch nicht gibt («Noch nicht bei uns: ähnlich wie …»). */
+	suspend fun fehlendAehnlich(typ: String, tmdb: Int): List<SeerrTitel> {
+		// Gleich nach dem Start sucht die App den Vermittler noch
+		var warten = 0
+		while (!SeerrVerbindung.verbunden(context) && warten++ < 20) delay(3_000)
+		if (!SeerrVerbindung.verbunden(context)) return emptyList()
+		return liste("/$typ/$tmdb/recommendations?page=1&language=de", typ).filter { it.zustand != SeerrZustand.ANSEHEN }
+	}
+
 	/** Kritiker-Wertung von Rotten Tomatoes, falls Seerr eine kennt. */
 	suspend fun rottenTomatoes(typ: String, tmdb: Int): Int? =
 		runCatching { json("/$typ/$tmdb/ratings").optInt("criticsScore", -1).takeIf { it in 0..100 } }.getOrNull()

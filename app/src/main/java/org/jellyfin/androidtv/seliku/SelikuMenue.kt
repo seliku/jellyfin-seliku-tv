@@ -150,6 +150,12 @@ object SelikuEinstellungen {
 	fun meinVerlauf(c: Context, an: Boolean) = prefs(c).edit().putBoolean("mein_verlauf", an).apply()
 
 	/** An (Vorgabe): im Banner auch 1–2 Titel, die es auf dem Server nicht gibt (über Seerr), mit «Anfragen». */
+	/** An (Vorgabe): Startseite mit «Weil du … geschaut hast» und «Top 10 bei uns» (rechnet der Server vor). */
+	fun empfehlungenStart(c: Context) = prefs(c).getBoolean("empfehlungen_start", true)
+	fun empfehlungenStart(c: Context, an: Boolean) = prefs(c).edit().putBoolean("empfehlungen_start", an).apply()
+	/** An (Vorgabe): darunter Ähnliches, das es noch nicht gibt (aus Seerr, zum Anfragen). */
+	fun empfehlungenSeerr(c: Context) = prefs(c).getBoolean("empfehlungen_seerr", true)
+	fun empfehlungenSeerr(c: Context, an: Boolean) = prefs(c).edit().putBoolean("empfehlungen_seerr", an).apply()
 	fun bannerSeerr(c: Context) = prefs(c).getBoolean("banner_seerr", true)
 	fun bannerSeerr(c: Context, an: Boolean) = prefs(c).edit().putBoolean("banner_seerr", an).apply()
 

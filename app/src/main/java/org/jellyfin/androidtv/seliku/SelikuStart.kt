@@ -36,7 +36,7 @@ import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
 
 /** Art der Startseiten-Reihe (die Überschrift ist übersetzt und taugt nicht als Unterscheidung). */
-private enum class StartArt { WEITER, HOEREN, TV, NEU, FAVORITEN, WAHR, ANDERE }
+private enum class StartArt { WEITER, HOEREN, TV, NEU, FAVORITEN, WAHR, ANDERE, WEIL, TOP10 }
 
 /**
  * [gruppe]: Platz auf der Startseite wie in der Seitenleiste (S 15.11.): oben Weiterschauen (-2) und Favoriten (-1),
@@ -45,7 +45,8 @@ private enum class StartArt { WEITER, HOEREN, TV, NEU, FAVORITEN, WAHR, ANDERE }
 private data class StartReihe(val titel: String, val items: List<BaseItemDto>, val loeschdatum: Map<java.util.UUID, String> = emptyMap(), val art: StartArt = StartArt.ANDERE, val gruppe: Int = 4, val hoeren: Boolean = false)
 
 /** Innerhalb einer Gruppe: «Jetzt im TV» bzw. «Weiterhören» zuerst, dann «Neu in …», dann Sonderreihen (z. B. bald gelöscht). */
-private fun StartArt.unterRang() = when (this) { StartArt.WEITER, StartArt.FAVORITEN, StartArt.TV, StartArt.HOEREN -> 0; StartArt.NEU -> 1; StartArt.ANDERE -> 2; StartArt.WAHR -> 3 }
+// Empfehlungen (Weil du …, Top 10) stehen gleich unter den Favoriten, wie bei Netflix weit oben
+private fun StartArt.unterRang() = when (this) { StartArt.WEITER, StartArt.FAVORITEN, StartArt.TV, StartArt.HOEREN -> 0; StartArt.NEU, StartArt.WEIL -> 1; StartArt.ANDERE, StartArt.TOP10 -> 2; StartArt.WAHR -> 3 }
 
 /** Gruppe einer Bibliothek, wie die Seitenleiste sie ordnet. */
 private fun gruppeFuer(bib: BaseItemDto, aufnahmen: Set<java.util.UUID>): Int = when {
@@ -80,6 +81,17 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 	@Suppress("UNCHECKED_CAST")
 	var bannerSeerr by remember { mutableStateOf(vm.wahl["start-banner-seerr"] as? List<SeerrTitel> ?: emptyList()) }
 	val seerrDaten = koinInject<SeerrDaten>()
+	// «Weil du X geschaut hast»: X (vom Server) und dazu Ähnliches, das es noch nicht gibt (Seerr)
+	var weilSeed by remember { mutableStateOf(vm.wahl["start-weil-seed"] as? BaseItemDto) }
+	@Suppress("UNCHECKED_CAST")
+	var fehlendAehnlich by remember { mutableStateOf(vm.wahl["start-fehlend-aehnlich"] as? List<SeerrTitel> ?: emptyList()) }
+	LaunchedEffect(weilSeed?.id) {
+		val s = weilSeed ?: return@LaunchedEffect
+		if (!SelikuEinstellungen.empfehlungenSeerr(context)) { fehlendAehnlich = emptyList(); return@LaunchedEffect }
+		val tmdb = s.providerIds?.get("Tmdb")?.toIntOrNull() ?: return@LaunchedEffect
+		val l = runCatching { seerrDaten.fehlendAehnlich(if (s.type == BaseItemKind.SERIES) "tv" else "movie", tmdb).take(20) }.getOrDefault(emptyList())
+		fehlendAehnlich = l; vm.wahl["start-fehlend-aehnlich"] = l
+	}
 	LaunchedEffect(Unit) {
 		// Banner sofort aus dem Vorrat (beim letzten Mal vorbereitet); der neue wird im Hintergrund fürs nächste Mal gerechnet.
 		// Zurück auf die Startseite innerhalb von 3 Stunden: nicht neu rechnen.
@@ -173,6 +185,15 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 					bibs.filter { !it.istLiveTv() }.forEach { bib ->
 						add(reihe { listOf(StartReihe(context.getString(R.string.seliku_new_in, bib.name.orEmpty()), daten.neuIn(bib), art = StartArt.NEU, gruppe = gruppeFuer(bib, aufnahmen), hoeren = istUnterMusik(bib))) })
 					}
+					if (SelikuEinstellungen.empfehlungenStart(context)) add(reihe {
+						val e = daten.startEmpfehlungen()
+						e?.weilSeed?.let { weilSeed = it; vm.wahl["start-weil-seed"] = it }
+						buildList {
+							if (e?.weilSeed != null && e.weil.isNotEmpty())
+								add(StartReihe(context.getString(R.string.seliku_because_watched, e.weilSeed.name.orEmpty()), e.weil, art = StartArt.WEIL, gruppe = -1))
+							if (!e?.top10.isNullOrEmpty()) add(StartReihe(context.getString(R.string.seliku_top10_home), e!!.top10, art = StartArt.TOP10, gruppe = -1))
+						}
+					})
 					if (SelikuEinstellungen.wahreGeschichten(context))
 						add(reihe { listOf(StartReihe(context.getString(R.string.seliku_true_stories), daten.wahreGeschichten(), art = StartArt.WAHR, gruppe = 1)) })
 				}
@@ -223,7 +244,7 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 						seerr = bannerSeerr, seerrOeffnen = { t -> vm.zu(Seite.SeerrDetail(t.typ, t.tmdb)) },
 						modifier = Modifier.onFocusChanged { bannerFokus = it.hasFocus; if (it.hasFocus) gewaehlt = null })
 				}
-				items(r, key = { it.titel }) { reihe ->
+				items(r, key = { it.titel }) { reihe -> Column {
 					val ersteReihe = reihe == r.firstOrNull()
 					Reihe(
 						beiHoch = if (ersteReihe && banner.isNotEmpty()) ({
@@ -249,7 +270,9 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 								else -> oeffnen(item)
 							}
 						},
-						kachel = if (reihe.art == StartArt.WEITER) { item, klick, merken, fokus ->
+						kachel = if (reihe.art == StartArt.TOP10) { item, klick, merken, fokus ->
+							Top10Kachel(reihe.items.indexOf(item) + 1, item, klick, merken, fokus, onMenue = { vm.menue = item })
+						} else if (reihe.art == StartArt.WEITER) { item, klick, merken, fokus ->
 							PosterKachel(item, klick, breite = 120.dp, merken = merken, onFokus = fokus, onMenue = { vm.menue = item }, aufklappen = true)
 						} else if (reihe.art == StartArt.HOEREN) { item, klick, merken, fokus ->
 							HoerKachel(item, klick, merken, fokus, onMenue = { seiteFuer(item)?.let(vm::zu) ?: item.albumId?.let { vm.zu(Seite.Album(it)) } })
@@ -268,12 +291,25 @@ fun StartSeite(vm: SelikuViewModel, oeffnen: (BaseItemDto) -> Unit) {
 							PosterKachel(item, klick, breite = 120.dp, merken = merken, onFokus = fokus, onMenue = { vm.menue = item }, aufklappen = true)
 						} else null,
 						// Reihen mit Postern: fester grosser erster Platz, die Reihe gleitet darunter durch
-						buehne = reihe.art == StartArt.WEITER || (reihe.art != StartArt.TV && reihe.loeschdatum.isEmpty() && (reihe.art == StartArt.FAVORITEN
+						buehne = reihe.art == StartArt.WEITER || (reihe.art != StartArt.TV && reihe.art != StartArt.TOP10 && reihe.loeschdatum.isEmpty() && (reihe.art == StartArt.FAVORITEN
 							|| (reihe.art == StartArt.NEU && reihe.items.none { it.type == BaseItemKind.MUSIC_ALBUM || it.type == BaseItemKind.AUDIO })
 							|| reihe.items.all { it.type == BaseItemKind.MOVIE || it.type == BaseItemKind.SERIES })),
 					)
-				}
+					if (reihe.art == StartArt.WEIL && fehlendAehnlich.isNotEmpty())
+						SeerrReihe(stringResource(R.string.seliku_missing_like, weilSeed?.name.orEmpty()), fehlendAehnlich, vm, seite)
+				} }
 			} }
 		}
+	}
+}
+
+/** «Top 10 bei uns»: grosse Platznummer links neben dem Poster, wie bei Netflix. */
+@Composable
+private fun Top10Kachel(nr: Int, item: BaseItemDto, klick: () -> Unit, merken: Pair<SelikuViewModel, Pair<String, String>>, fokus: () -> Unit, onMenue: () -> Unit) {
+	androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+		Text(nr.toString(), style = Schrift.Riesig.copy(fontSize = androidx.compose.ui.unit.TextUnit(92f, androidx.compose.ui.unit.TextUnitType.Sp),
+			fontWeight = androidx.compose.ui.text.font.FontWeight.Black, color = Farben.TextLeise.copy(alpha = 0.6f)),
+			modifier = Modifier.padding(end = 4.dp, bottom = 34.dp))
+		PosterKachel(item, klick, breite = 120.dp, merken = merken, onFokus = fokus, onMenue = onMenue)
 	}
 }

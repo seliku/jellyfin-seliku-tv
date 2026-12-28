@@ -186,6 +186,8 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var loeschen by remember(stand) { mutableStateOf(SelikuEinstellungen.loeschen(context)) }
 	var verlauf by remember(stand) { mutableStateOf(SelikuEinstellungen.meinVerlauf(context)) }
 	var bannerSeerr by remember(stand) { mutableStateOf(SelikuEinstellungen.bannerSeerr(context)) }
+	var empfStart by remember(stand) { mutableStateOf(SelikuEinstellungen.empfehlungenStart(context)) }
+	var empfSeerr by remember(stand) { mutableStateOf(SelikuEinstellungen.empfehlungenSeerr(context)) }
 	var tomaten by remember(stand) { mutableStateOf(SelikuEinstellungen.tomaten(context)) }
 	var musikFav by remember(stand) { mutableStateOf(SelikuEinstellungen.musikFavoriten(context)) }
 	var audioPlayer by remember(stand) { mutableStateOf(SelikuEinstellungen.neuerAudioPlayer(context)) }
@@ -230,6 +232,12 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		},
 		EinstellungsEintrag.Schalter("wahre", umfang = "wahre_geschichten", stringResource(R.string.seliku_set_true_stories), stringResource(R.string.seliku_set_true_stories_desc), wahre) {
 			wahre = !wahre; SelikuEinstellungen.wahreGeschichten(context, wahre); gesetzt("wahre_geschichten"); vm.datenStand++
+		},
+		EinstellungsEintrag.Schalter("empfstart", umfang = "empfehlungen_start", stringResource(R.string.seliku_set_recommend_rows), stringResource(R.string.seliku_set_recommend_rows_desc), empfStart) {
+			empfStart = !empfStart; SelikuEinstellungen.empfehlungenStart(context, empfStart); gesetzt("empfehlungen_start"); vm.datenStand++
+		},
+		EinstellungsEintrag.Schalter("empfseerr", umfang = "empfehlungen_seerr", stringResource(R.string.seliku_set_recommend_seerr), stringResource(R.string.seliku_set_recommend_seerr_desc), empfSeerr) {
+			empfSeerr = !empfSeerr; SelikuEinstellungen.empfehlungenSeerr(context, empfSeerr); gesetzt("empfehlungen_seerr"); vm.datenStand++
 		},
 		EinstellungsEintrag.Schalter("bannerseerr", umfang = "banner_seerr", stringResource(R.string.seliku_set_banner_seerr), stringResource(R.string.seliku_set_banner_seerr_desc), bannerSeerr) {
 			bannerSeerr = !bannerSeerr; SelikuEinstellungen.bannerSeerr(context, bannerSeerr); gesetzt("banner_seerr"); vm.datenStand++

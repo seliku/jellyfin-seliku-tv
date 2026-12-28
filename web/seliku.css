@@ -149,6 +149,11 @@ input:focus { border-color: var(--akzent); }
 .dialog button:hover { background: var(--text); color: #000; }
 .meldung { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--text); color: #000; padding: 10px 20px; border-radius: 22px; z-index: 200; }
 
+/* «Top 10 bei uns»: grosse Platznummer links neben dem Poster */
+.top10 { display: flex; align-items: flex-end; flex: none; }
+.top10 > b { font-size: 120px; font-weight: 900; line-height: .8; color: transparent; -webkit-text-stroke: 3px rgba(184,170,160,.75); margin-right: -14px; margin-bottom: 64px; z-index: 0; font-family: inherit; letter-spacing: -6px; }
+.top10 .kachel { position: relative; z-index: 1; }
+
 /* Mini-Player (Musik/Radio) */
 .mini { position: fixed; right: 20px; bottom: 20px; z-index: 60; background: var(--flaeche-hell); border-radius: 14px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; width: 470px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .mini img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--flaeche); }
