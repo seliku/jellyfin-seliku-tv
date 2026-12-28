@@ -125,11 +125,11 @@ fun Banner(
 		.onFocusChanged { hatFokus = it.hasFocus }
 		.onPreviewKeyEvent { if (it.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) tasten++; false }) {
 		androidx.compose.animation.Crossfade(eintrag, Modifier.matchParentSize(), androidx.compose.animation.core.tween(1_000), label = "bannerbild") { e ->
-			Bild(hintergrundVon(e), Modifier.fillMaxSize())
+			Bild(hintergrundVon(e), Modifier.fillMaxSize(), ausrichtung = OBEN_AUSRICHTUNG)
 		}
 		trailer?.let { url ->
 			key(url) {
-				TrailerVideo(url, Modifier.matchParentSize().graphicsLayer { alpha = trailerSicht }, mitTon = true, onBereit = { trailerBereit = true },
+				TrailerVideo(url, Modifier.matchParentSize().graphicsLayer { alpha = trailerSicht }, mitTon = true, oben = OBEN_ANTEIL, onBereit = { trailerBereit = true },
 					onEnde = { trailer = null; trailerBereit = false; if (alle.size > 1) nr = (nr + 1) % alle.size },
 					onWeg = { trailer = null; trailerBereit = false })
 			}

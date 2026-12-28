@@ -521,7 +521,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SeerrBuehnenTrailer(t: S
 	}
 	val sicht by androidx.compose.animation.core.animateFloatAsState(if (bereit) 1f else 0f, androidx.compose.animation.core.tween(700), label = "seerrtrailer")
 	url?.let { u ->
-		TrailerVideo(u, Modifier.matchParentSize().then(Modifier.graphicsLayer { alpha = sicht }), mitTon = true, onBereit = { bereit = true }, onEnde = { url = null; bereit = false })
+		TrailerVideo(u, Modifier.matchParentSize().then(Modifier.graphicsLayer { alpha = sicht }), mitTon = true, oben = OBEN_ANTEIL, onBereit = { bereit = true }, onEnde = { url = null; bereit = false })
 	}
 }
 
@@ -532,7 +532,7 @@ fun SeerrKachel(t: SeerrTitel, onClick: () -> Unit, breite: Dp = 120.dp, merken:
 	val jahrUndArt = listOf(t.jahr, stringResource(if (t.typ == "tv") R.string.seliku_series else R.string.seliku_movie), t.bewertungText()).filter { it.isNotBlank() }.joinToString(" · ")
 	LocalBuehne.current?.let { aktiv ->
 		Buehne(breite, aktiv, t.titel to jahrUndArt) {
-			Bild(t.hintergrund ?: t.poster, Modifier.fillMaxSize(), grund = Farben.Flaeche)
+			Bild(t.hintergrund ?: t.poster, Modifier.fillMaxSize(), grund = Farben.Flaeche, ausrichtung = OBEN_AUSRICHTUNG)
 			// Seliku: nach kurzem Verweilen der Trailer (von YouTube, über den Server), damit man nicht erst hineingehen muss
 			SeerrBuehnenTrailer(t, aktiv)
 			Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xE0000000)))))
@@ -558,7 +558,7 @@ fun SeerrKachel(t: SeerrTitel, onClick: () -> Unit, breite: Dp = 120.dp, merken:
 		Waehlbar(onClick = onClick, merken = merken, onFokus = onFokus, vergroessern = LocalKachelOffen.current == null) {
 			Box(Modifier.fillMaxWidth().height(hoehe)) {
 				if (offen) {
-					Bild(t.hintergrund ?: t.poster, Modifier.fillMaxSize(), grund = Farben.Flaeche)
+					Bild(t.hintergrund ?: t.poster, Modifier.fillMaxSize(), grund = Farben.Flaeche, ausrichtung = OBEN_AUSRICHTUNG)
 					Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xE0000000)))))
 					Text(t.titel, style = Schrift.Reihe, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
 					SeerrAbzeichen(t.zustand, Modifier.align(Alignment.TopStart))

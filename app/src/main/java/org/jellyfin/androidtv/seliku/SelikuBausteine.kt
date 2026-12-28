@@ -196,6 +196,14 @@ fun Buehne(breite: Dp, aktiv: Boolean, zeilen: Pair<String, String>, inhalt: @Co
 /** True innerhalb des Seiteninhalts, false in der Seitenleiste. */
 val LocalImInhalt = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/**
+ * Breite Flächen (Banner, aufgeklappte Kachel): Bilder und Trailer nicht mittig zuschneiden, sondern den oberen Teil
+ * zeigen. Gesichter sitzen meist im oberen Drittel; mittig geschnitten fehlten oft die Köpfe (Wunsch S, 28.12.).
+ * OBEN_ANTEIL ist dasselbe für Videos: 0 = ganz oben, 0,5 = Mitte.
+ */
+val OBEN_AUSRICHTUNG: Alignment = androidx.compose.ui.BiasAlignment(0f, -0.6f)
+const val OBEN_ANTEIL = 0.2f
+
 @Composable
 fun Bild(url: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, ersatz: String? = null, grund: Color = Farben.FlaecheHell, ausrichtung: Alignment = Alignment.Center) {
 	Box(modifier.background(grund), contentAlignment = Alignment.Center) {
@@ -318,9 +326,9 @@ private fun AufgeklappteKachel(item: BaseItemDto, spielen: Boolean) {
 	}
 	val sicht by androidx.compose.animation.core.animateFloatAsState(if (bereit) 1f else 0f, androidx.compose.animation.core.tween(700), label = "kacheltrailer")
 	Box(Modifier.fillMaxSize().background(Farben.Flaeche)) {
-		Bild(bilder.hintergrund(item, 780) ?: bilder.poster(item, 300), Modifier.fillMaxSize(), grund = Farben.Flaeche)
+		Bild(bilder.hintergrund(item, 780) ?: bilder.poster(item, 300), Modifier.fillMaxSize(), grund = Farben.Flaeche, ausrichtung = OBEN_AUSRICHTUNG)
 		trailer?.let { url ->
-			TrailerVideo(url, Modifier.fillMaxSize().graphicsLayer { alpha = sicht }, mitTon = true, onBereit = { bereit = true }, onEnde = { trailer = null; bereit = false })
+			TrailerVideo(url, Modifier.fillMaxSize().graphicsLayer { alpha = sicht }, mitTon = true, oben = OBEN_ANTEIL, onBereit = { bereit = true }, onEnde = { trailer = null; bereit = false })
 		}
 		Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x22000000), Color(0xE0000000)))))
 		Abzeichen(item, Modifier.align(Alignment.TopEnd))

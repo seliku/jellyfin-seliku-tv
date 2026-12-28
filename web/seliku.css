@@ -72,7 +72,7 @@ main { margin-left: var(--leiste); min-height: 100vh; padding-bottom: 60px; }
 .banner { position: relative; height: min(72vh, 700px); min-height: 420px; overflow: hidden; }
 .banner .folie { position: absolute; inset: 0; opacity: 0; transition: opacity 1s; }
 .banner .folie.an { opacity: 1; }
-.banner .folie img.hg, .banner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner .folie img.hg, .banner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; } /* oberen Teil zeigen: sonst fehlen oft die Köpfe */
 .banner .folie::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,13,11,.94) 0, rgba(18,13,11,.6) 38%, transparent 70%), linear-gradient(0deg, var(--hg) 0, transparent 30%); }
 .banner .inhalt { position: absolute; left: var(--rand); bottom: 70px; width: min(560px, 55%); z-index: 3; }
 .banner .logo { max-height: 120px; max-width: 420px; object-fit: contain; object-position: left; }

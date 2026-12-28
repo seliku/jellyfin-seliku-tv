@@ -153,7 +153,7 @@ object TrailerWaechter {
  * [onEnde] am Schluss oder bei einem Fehler, [onWeg], wenn ein anderer Trailer übernimmt (Vorgabe: wie [onEnde]).
  */
 @Composable
-fun TrailerVideo(url: String, modifier: Modifier = Modifier, mitTon: Boolean = false, onBereit: () -> Unit = {}, onEnde: () -> Unit = {}, onWeg: (() -> Unit)? = null) {
+fun TrailerVideo(url: String, modifier: Modifier = Modifier, mitTon: Boolean = false, oben: Float = 0.5f, onBereit: () -> Unit = {}, onEnde: () -> Unit = {}, onWeg: (() -> Unit)? = null) {
 	val ich = remember(url) { Any() }
 	val weg by rememberUpdatedState(onWeg ?: onEnde)
 	// Ton nur, wenn gerade keine Musik und kein Radio läuft – die sollen nicht unterbrochen werden
@@ -163,7 +163,8 @@ fun TrailerVideo(url: String, modifier: Modifier = Modifier, mitTon: Boolean = f
 	val api = koinInject<ApiClient>()
 	val bereit by rememberUpdatedState(onBereit)
 	val ende by rememberUpdatedState(onEnde)
-	// TextureView verzerrt das Bild auf die Fläche; deshalb wie ein Hintergrundbild zuschneiden (mittig, füllend)
+	// TextureView verzerrt das Bild auf die Fläche; deshalb wie ein Hintergrundbild zuschneiden (füllend; [oben]: welcher
+	// Teil bleibt, 0 = oberer Rand, 0,5 = Mitte)
 	val ansicht = remember { arrayOfNulls<TextureView>(1) }
 	fun zuschneiden(breite: Int, hoehe: Int) {
 		val v = ansicht[0] ?: return
@@ -171,7 +172,7 @@ fun TrailerVideo(url: String, modifier: Modifier = Modifier, mitTon: Boolean = f
 		val sx = v.width.toFloat(); val sy = v.height.toFloat()
 		val faktor = maxOf(sx / breite, sy / hoehe)
 		val m = android.graphics.Matrix()
-		m.setScale(breite * faktor / sx, hoehe * faktor / sy, sx / 2f, sy / 2f)
+		m.setScale(breite * faktor / sx, hoehe * faktor / sy, sx / 2f, sy * oben.coerceIn(0f, 1f))
 		v.setTransform(m)
 	}
 	val spieler = remember(url) {
