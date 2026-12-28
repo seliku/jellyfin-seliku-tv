@@ -18,19 +18,43 @@ function kannDirekt(ms) {
 	return vOk && (!a || ['aac', 'mp3', 'opus', 'flac'].includes(ac));
 }
 
+// Läuft schon ein Video (auch klein in der Ecke), wird es sauber beendet, bevor das nächste startet
+let laufendesSchliessen = null;
+
 export async function spielen(id, startMs = 0) {
+	if (laufendesSchliessen) await laufendesSchliessen().catch(() => {});
 	document.querySelector('.spieler')?.remove();
 	const video = h('video', { autoplay: true, playsinline: true });
 	const titel = h('div'); const skip = h('div', { class: 'skip' }); const uhr = h('div', { class: 'glasuhr' });
 	const spurenKnopf = h('button', { title: 'Ton und Untertitel', onclick: () => spurenZeigen() }, '💬');
-	const wurzel = h('div', { class: 'spieler' }, video, h('div', { class: 'oben' }, h('button', { title: 'Zurück', onclick: () => schliessen() }, '←'), titel, h('div', { style: 'flex:1' }), spurenKnopf), skip, E.an('uhr_film') ? uhr : null);
+	// Zurück macht den Player klein (unten rechts, wie bei Plex): weiterschauen und dabei stöbern; ✕ beendet
+	const miniTitel = h('div', { class: 't' });
+	const pauseKnopf = h('button', { title: 'Pause', onclick: (e) => { e.stopPropagation(); video.paused ? video.play() : video.pause(); } }, '❚❚');
+	const miniLeiste = h('div', { class: 'minileiste' }, miniTitel, pauseKnopf,
+		h('button', { title: 'Gross', onclick: (e) => { e.stopPropagation(); gross(); } }, '⤢'),
+		h('button', { title: 'Beenden', onclick: (e) => { e.stopPropagation(); schliessen(); } }, '✕'));
+	const wurzel = h('div', { class: 'spieler' }, video, h('div', { class: 'oben' }, h('button', { title: 'Klein weiterlaufen lassen', onclick: () => klein() }, '←'), titel, h('div', { style: 'flex:1' }), spurenKnopf,
+		h('button', { title: 'Beenden', onclick: () => schliessen() }, '✕')), skip, miniLeiste, E.an('uhr_film') ? uhr : null);
+	const istKlein = () => wurzel.classList.contains('klein');
+	function klein() {
+		if (document.fullscreenElement) document.exitFullscreen();
+		wurzel.querySelector('.spuren')?.remove();
+		wurzel.classList.add('klein'); video.controls = false;
+		miniTitel.replaceChildren(...titel.cloneNode(true).childNodes);
+		window.dispatchEvent(new Event('seliku-klein'));
+	}
+	function gross() { wurzel.classList.remove('klein'); video.controls = true; wach(); }
+	video.addEventListener('click', () => { if (istKlein()) gross(); });
+	video.addEventListener('play', () => pauseKnopf.textContent = '❚❚'); video.addEventListener('pause', () => pauseKnopf.textContent = '▶');
 	document.body.append(wurzel);
 	let item, ms, sitzungId, methode, segmente = [], naechste = null, hls = null, abspannWeg = false, countdown = null, gemeldet = false, audioIndex = null, untertitelIndex = -1;
 	let ruhig; const wach = () => { wurzel.classList.remove('ruhig'); clearTimeout(ruhig); ruhig = setTimeout(() => wurzel.classList.add('ruhig'), 3000); };
 	wurzel.addEventListener('mousemove', wach); wach();
 	const takt = setInterval(() => { const d = new Date(); uhr.textContent = d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); }, 1000);
 	const tasten = (e) => {
-		if (e.key === 'Escape' || e.key === 'Backspace') schliessen();
+		// Klein in der Ecke gehören die Tasten der Seite (z. B. zum Tippen in der Suche)
+		if (istKlein() || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+		if (e.key === 'Escape' || e.key === 'Backspace') klein();
 		else if (e.key === ' ' || e.key === 'k') { video.paused ? video.play() : video.pause(); e.preventDefault(); }
 		else if (e.key === 'ArrowLeft') video.currentTime -= 10; else if (e.key === 'ArrowRight') video.currentTime += 30;
 		else if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : wurzel.requestFullscreen();
@@ -49,7 +73,7 @@ export async function spielen(id, startMs = 0) {
 
 	async function laden(itemId, start) {
 		if (gemeldet) { await melden('/Stopped'); gemeldet = false; }
-		hls?.destroy(); hls = null; abspannWeg = false; countdown = null; naechste = null; segmente = [];
+		hls?.destroy(); hls = null; abspannWeg = false; countdown = null; naechste = null; segmente = []; uebersprungen.clear();
 		item = await api(`/Items/${itemId}`, { params: { userId: sitzung.benutzer.Id } });
 		titel.replaceChildren(h('b', {}, item.Type === 'Episode' ? item.SeriesName : item.Name), item.Type === 'Episode' ? h('small', {}, `S${item.ParentIndexNumber}:F${item.IndexNumber} · ${item.Name}`) : null);
 		const live = item.Type === 'TvChannel';
@@ -92,13 +116,33 @@ export async function spielen(id, startMs = 0) {
 		if (item.Type === 'Episode') api(`/Shows/${item.SeriesId}/Episodes`, { params: { userId: sitzung.benutzer.Id, startItemId: item.Id, limit: 2 } }).then(r => naechste = (r.Items || []).find(x => x.Id !== item.Id) || null).catch(() => {});
 	}
 
-	// Vorspann/Rückblick: Knopf (wie Jellyfins Vorgabe «fragen»); Abspann: nächste Folge nach 10 s
+	// Vorspann, Rückblick, Vorschau, Werbung, Abspann: automatisch überspringen (Schalter «Vorspann und Abspann
+	// überspringen», Vorgabe an) oder Knopf. Nach dem Sprung kurz «Übersprungen · Doch ansehen».
+	const uebersprungen = new Set(); let hinweis = null;
+	const NAME = { Intro: 'Vorspann', Recap: 'Rückblick', Preview: 'Vorschau', Commercial: 'Werbung', Outro: 'Abspann' };
 	const knopfTakt = setInterval(() => {
 		const p = video.currentTime * 1000, d = video.duration * 1000 || 0;
 		const s = segmente.find(x => p >= x.StartTicks / 1e4 && p < x.EndTicks / 1e4 - 1000);
 		const imAbspann = s?.Type === 'Outro' || (d > 0 && !segmente.some(x => x.Type === 'Outro') && d - p < 20000);
 		const nf = E.wert('naechste_folge', 'true');
+		const auto = E.an('auto_ueberspringen') && !video.paused;
+		if (auto && s && NAME[s.Type] && !uebersprungen.has(s.Id || s.StartTicks)) {
+			uebersprungen.add(s.Id || s.StartTicks);
+			if (s.Type === 'Outro') {
+				if (naechste && nf === 'true') { const n = naechste; laden(n.Id, 0); return; }
+				if (!naechste) { video.currentTime = video.duration; return; }
+			} else {
+				const zurueck = s.StartTicks / 1e7;
+				video.currentTime = s.EndTicks / 1e7;
+				hinweis = { bis: Date.now() + 6000, text: `${NAME[s.Type]} übersprungen`, zurueck };
+			}
+		}
 		skip.replaceChildren();
+		if (hinweis && Date.now() < hinweis.bis) {
+			const hw = hinweis;
+			skip.append(h('span', { class: 'pille' }, hw.text), h('button', { class: 'pille', onclick: () => { video.currentTime = hw.zurueck; hinweis = null; } }, 'Doch ansehen'));
+			return;
+		}
 		if (imAbspann && naechste && !abspannWeg && nf !== 'false') {
 			if (countdown === null) countdown = nf === 'true' ? 10 : -1;
 			else if (countdown > 0) countdown -= 0.5;
@@ -129,6 +173,7 @@ export async function spielen(id, startMs = 0) {
 		wurzel.append(box);
 	}
 	async function schliessen() {
+		if (laufendesSchliessen === schliessen) laufendesSchliessen = null;
 		clearInterval(takt); clearInterval(fortschrittTakt); clearInterval(knopfTakt);
 		document.removeEventListener('keydown', tasten);
 		if (gemeldet) await melden('/Stopped');
@@ -137,5 +182,6 @@ export async function spielen(id, startMs = 0) {
 		if (document.fullscreenElement) document.exitFullscreen();
 		window.dispatchEvent(new Event('seliku-neu'));
 	}
+	laufendesSchliessen = schliessen;
 	try { await laden(id, startMs); } catch (e) { meldung('Wiedergabe nicht möglich'); schliessen(); }
 }

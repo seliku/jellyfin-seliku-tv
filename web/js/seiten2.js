@@ -272,6 +272,10 @@ export async function einstellungen(el) {
 	const nf = E.wert('naechste_folge', 'true');
 	el.append(h('h2', { style: 'padding:14px var(--rand) 0;font-size:17px' }, 'Wiedergabe in diesem Browser'), h('div', { class: 'reiter' }, h('b', { style: 'align-self:center;margin-right:8px' }, 'Nach einer Folge:'),
 		[['true', 'Nächste startet'], ['warten', 'Wartet auf Klick'], ['false', 'Schluss']].map(([w, t]) => h('button', { class: 'pille klein' + (w === nf ? ' aktiv' : ''), onclick: () => { E.setzen('naechste_folge', w); el.replaceChildren(); einstellungen(el); } }, t))),
+		h('h2', { style: 'padding:14px var(--rand) 0;font-size:17px' }, 'Jellyfin'),
+		h('div', { class: 'hinweis', style: 'padding-top:0;padding-bottom:6px' }, 'Die normalen Jellyfin-Einstellungen: Profil und Passwort, Wiedergabe, Untertitel, Darstellung, Quick Connect.'),
+		h('div', { class: 'reiter' }, h('button', { class: 'pille', onclick: () => klassischOeffnen('#/mypreferencesmenu') }, '⚙  Jellyfin-Einstellungen öffnen'),
+			sitzung.benutzer.Policy?.IsAdministrator ? h('button', { class: 'pille', onclick: () => klassischOeffnen('#/dashboard') }, '🛠  Server verwalten') : null),
 		h('div', { class: 'reiter', style: 'margin-top:18px' }, h('a', { class: 'pille haupt', href: 'seliku-handy.bin', download: 'seliku-handy.apk' }, '📱  Seliku-App fürs Android-Handy laden')),
 		h('div', { class: 'hinweis' }, `Seerr: ${S.seerr.verbunden ? 'verbunden über Jellyfin (ohne eigene Anmeldung)' : 'nicht verbunden'}`));
 }

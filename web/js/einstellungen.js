@@ -11,6 +11,7 @@ export const SCHALTER = [
 	['hoeren_start', 'Weiterhören', 'Hörbücher und Podcasts auf der Startseite', true, true, 'Startseite'],
 	['mein_verlauf', 'Mein Seliku', 'Profilseite mit Verlauf, Meine Liste und Sehzeit', true, true, 'Startseite'],
 	['weiterschauen_geraet', 'Weiterschauen nur von diesem Browser', 'Zeigt nur, was hier angefangen wurde', false, false, 'Startseite'],
+	['auto_ueberspringen', 'Vorspann und Abspann überspringen', 'Automatisch (auch Rückblick und Vorschau); aus = nur ein Knopf zum Überspringen', true, true, 'Wiedergabe'],
 	['uhr_film', 'Uhr im Film', 'Uhrzeit unten links während der Wiedergabe, fast durchsichtig', true, true, 'Wiedergabe'],
 	['titelmusik', 'Titelmusik', 'Leise Titelmusik auf Serienseiten', true, true, 'Serien'],
 	['zufall_knopf', 'Knopf «Zufällig»', 'Zufällige Folge direkt auf der Serienseite', false, true, 'Serien'],
