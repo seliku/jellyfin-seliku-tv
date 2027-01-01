@@ -125,6 +125,7 @@ object SelikuSync {
 		schalter("banner_seerr", true, SelikuEinstellungen::bannerSeerr, SelikuEinstellungen::bannerSeerr),
 		schalter("empfehlungen_start", true, SelikuEinstellungen::empfehlungenStart, SelikuEinstellungen::empfehlungenStart),
 		schalter("empfehlungen_seerr", true, SelikuEinstellungen::empfehlungenSeerr, SelikuEinstellungen::empfehlungenSeerr),
+		schalter("spiele", true, SelikuEinstellungen::spiele, SelikuEinstellungen::spiele),
 		schalter("audio_player", true, SelikuEinstellungen::neuerAudioPlayer, SelikuEinstellungen::neuerAudioPlayer),
 		Eintrag("ueberblenden", true, { SelikuEinstellungen.ueberblenden(it).toString() }, { c, w -> w.toIntOrNull()?.let { SelikuEinstellungen.ueberblenden(c, it) } }),
 		schalter("endlos_musik", true, SelikuEinstellungen::endlosMusik, SelikuEinstellungen::endlosMusik),

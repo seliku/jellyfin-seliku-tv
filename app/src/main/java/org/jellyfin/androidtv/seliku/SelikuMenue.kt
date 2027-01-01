@@ -156,6 +156,9 @@ object SelikuEinstellungen {
 	/** An (Vorgabe): darunter Ähnliches, das es noch nicht gibt (aus Seerr, zum Anfragen). */
 	fun empfehlungenSeerr(c: Context) = prefs(c).getBoolean("empfehlungen_seerr", true)
 	fun empfehlungenSeerr(c: Context, an: Boolean) = prefs(c).edit().putBoolean("empfehlungen_seerr", an).apply()
+	/** An (Vorgabe): «Spiele» in der Leiste, sobald der Server einen Spielerechner anbietet. */
+	fun spiele(c: Context) = prefs(c).getBoolean("spiele", true)
+	fun spiele(c: Context, an: Boolean) = prefs(c).edit().putBoolean("spiele", an).apply()
 	fun bannerSeerr(c: Context) = prefs(c).getBoolean("banner_seerr", true)
 	fun bannerSeerr(c: Context, an: Boolean) = prefs(c).edit().putBoolean("banner_seerr", an).apply()
 

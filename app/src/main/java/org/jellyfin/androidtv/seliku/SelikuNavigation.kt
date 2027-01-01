@@ -55,6 +55,9 @@ sealed interface Seite {
 	/** Alle Titel eines Genres, Studios, Senders oder einer Person (art: film-genre, serie-genre, studio, sender, person). */
 	data class SeerrListe(val art: String, val id: Int, val name: String) : Seite { override val schluessel = "seerr-liste-$art-$id" }
 	data object SeerrVerbinden : Seite { override val schluessel = "seerr-verbinden" }
+	/** Spiele vom Spielerechner (Moonlight) und ein einzelnes Spiel. */
+	data object Spiele : Seite { override val schluessel = "spiele" }
+	data class Spiel(val id: String) : Seite { override val schluessel = "spiel-$id" }
 }
 
 /** Seitenstapel und gemerkte Scroll-/Fokuspositionen; überlebt den Abstecher in den Player. */

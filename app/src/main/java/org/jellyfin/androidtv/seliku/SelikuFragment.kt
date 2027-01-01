@@ -228,6 +228,11 @@ private fun Oberflaeche(vm: SelikuViewModel) {
 		repeat(4) { runCatching { seerrDaten.vermittlerPruefen() }; if (SeerrVerbindung.vermittelt.value) return@LaunchedEffect; delay(15_000) }
 	}
 	val seerrDa = SeerrVerbindung.vermittelt.value || SeerrVerbindung.verbunden(context)
+	// Spielerechner: die Liste kommt über den Vermittler; ohne Liste (oder abgeschaltet) kein Eintrag «Spiele»
+	val spieleAn = SelikuEinstellungen.spiele(context)
+	LaunchedEffect(SeerrVerbindung.vermittelt.value, spieleAn) {
+		SpieleVerbindung.stand.value = if (spieleAn && SeerrVerbindung.vermittelt.value) runCatching { seerrDaten.spiele() }.getOrNull() else null
+	}
 	var updateEintrag: Eintrag? = null
 	var einstellungenEintrag: Eintrag? = null
 	// Podcasts und Hörbücher stehen als Reiter unter «Musik» (S 08.11.: die Leiste muss kurz bleiben) –
@@ -242,6 +247,7 @@ private fun Oberflaeche(vm: SelikuViewModel) {
 		// Aufnahmen stehen unter Live-TV («Aufnahmen»); ein eigener Punkt dafür ist doppelt (S 12.11.)
 		val ohneAufnahmen = SelikuEinstellungen.aufnahmenUnterLiveTv(context) && bibliotheken.any { it.collectionType?.serialName == "livetv" }
 		bibliotheken.filter { it.collectionType?.serialName != "playlists" && it !in unterMusik && !(ohneAufnahmen && it.id in aufnahmeOrdner) }.sortedBy(rang).forEach { bib -> add(Eintrag(symbolFuer(bib), bib.name.orEmpty(), seiteFuerBibliothek(bib))) }
+		if (spieleAn && SpieleVerbindung.stand.value != null) add(Eintrag(R.drawable.seliku_spiele, stringResource(R.string.seliku_games), Seite.Spiele))
 		val updateTitel = update?.let { stringResource(R.string.seliku_update_version, it.name) }
 		updateEintrag = update?.let { v ->
 			(Eintrag(R.drawable.seliku_update, updateText ?: updateTitel.orEmpty(), null, hervor = true) {
@@ -375,6 +381,8 @@ private fun Oberflaeche(vm: SelikuViewModel) {
 						Seite.Verlauf -> VerlaufSeite(vm, oeffnen)
 						is Seite.SeerrDetail -> SeerrDetailSeite(vm, seite, oeffnen)
 						is Seite.SeerrListe -> SeerrListenSeite(vm, seite)
+						Seite.Spiele -> SpieleSeite(vm)
+						is Seite.Spiel -> SpielSeite(vm, seite)
 						Seite.SeerrVerbinden -> SeerrVerbindenSeite(vm)
 						Seite.Bibliotheken -> BibliothekenSeite(vm, oeffnenBibliothek = { vm.zu(seiteFuerBibliothek(it)) }, geaendert = { neuLaden++ })
 					}

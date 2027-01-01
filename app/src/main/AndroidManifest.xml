@@ -33,6 +33,10 @@
         android:required="false" />
 
     <queries>
+        <!-- Seliku: Moonlight für «Spiele» -->
+        <package android:name="com.limelight" />
+        <package android:name="com.limelight.root" />
+        <package android:name="com.limelight.unofficial" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data

@@ -379,6 +379,14 @@ class SeerrDaten(private val context: Context, private val api: ApiClient) {
 		return null
 	}
 
+	/** Spieleliste und Zustand des Spielerechners (Vermittler-Weg /spiele). Null: kein Spielerechner oder kein Vermittler. */
+	suspend fun spiele(): SpieleStand? {
+		if (!SeerrVerbindung.vermittelt.value) return null
+		val basis = vermittler ?: return null
+		return runCatching { SpieleVerbindung.lesen(anfrage("GET", "/spiele", basis = basis, cookie = null, kopf = jellyfinKopf()).first) }
+			.onFailure { if (!(it is SeerrFehler && it.code == 404)) Timber.w(it, "Spiele") }.getOrNull()
+	}
+
 	/** Von TMDb empfohlene Titel zu [typ]/[tmdb], die es noch nicht gibt («Noch nicht bei uns: ähnlich wie …»). */
 	suspend fun fehlendAehnlich(typ: String, tmdb: Int): List<SeerrTitel> {
 		// Gleich nach dem Start sucht die App den Vermittler noch

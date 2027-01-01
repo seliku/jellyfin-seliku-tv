@@ -188,6 +188,7 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 	var bannerSeerr by remember(stand) { mutableStateOf(SelikuEinstellungen.bannerSeerr(context)) }
 	var empfStart by remember(stand) { mutableStateOf(SelikuEinstellungen.empfehlungenStart(context)) }
 	var empfSeerr by remember(stand) { mutableStateOf(SelikuEinstellungen.empfehlungenSeerr(context)) }
+	var spieleAn by remember(stand) { mutableStateOf(SelikuEinstellungen.spiele(context)) }
 	var tomaten by remember(stand) { mutableStateOf(SelikuEinstellungen.tomaten(context)) }
 	var musikFav by remember(stand) { mutableStateOf(SelikuEinstellungen.musikFavoriten(context)) }
 	var audioPlayer by remember(stand) { mutableStateOf(SelikuEinstellungen.neuerAudioPlayer(context)) }
@@ -238,6 +239,9 @@ fun EinstellungenSeite(vm: SelikuViewModel, jellyfinEinstellungen: () -> Unit) {
 		},
 		EinstellungsEintrag.Schalter("empfseerr", umfang = "empfehlungen_seerr", stringResource(R.string.seliku_set_recommend_seerr), stringResource(R.string.seliku_set_recommend_seerr_desc), empfSeerr) {
 			empfSeerr = !empfSeerr; SelikuEinstellungen.empfehlungenSeerr(context, empfSeerr); gesetzt("empfehlungen_seerr"); vm.datenStand++
+		},
+		EinstellungsEintrag.Schalter("spiele", umfang = "spiele", stringResource(R.string.seliku_set_games), stringResource(R.string.seliku_set_games_desc), spieleAn) {
+			spieleAn = !spieleAn; SelikuEinstellungen.spiele(context, spieleAn); gesetzt("spiele"); vm.datenStand++
 		},
 		EinstellungsEintrag.Schalter("bannerseerr", umfang = "banner_seerr", stringResource(R.string.seliku_set_banner_seerr), stringResource(R.string.seliku_set_banner_seerr_desc), bannerSeerr) {
 			bannerSeerr = !bannerSeerr; SelikuEinstellungen.bannerSeerr(context, bannerSeerr); gesetzt("banner_seerr"); vm.datenStand++
