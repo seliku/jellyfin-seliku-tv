@@ -1,0 +1,639 @@
+//
+// Swiftfin is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, you can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) 2026 Jellyfin & Jellyfin Contributors
+//
+
+import Algorithms
+import AVKit
+import FactoryKit
+import Foundation
+import JellyfinAPI
+import MediaPlayer
+import Nuke
+import SwiftUI
+
+// TODO: clean up
+
+extension BaseItemDto {
+
+    init(person: BaseItemPerson) {
+        self.init(
+            id: person.id,
+            imageTags: person.primaryImageTag.map { [ImageType.primary.rawValue: $0] },
+            name: person.name,
+            type: .person
+        )
+
+        self.people = [person]
+    }
+}
+
+extension BaseItemDto: Displayable {
+
+    var displayTitle: String {
+        name ?? L10n.unknown
+    }
+
+    var displayText: Text {
+        displayTitle
+    }
+}
+
+extension BaseItemDto {
+
+    var avMetadata: [AVMetadataItem] {
+        nowPlayableStaticMetadata().avMetadata()
+    }
+
+    func nowPlayableStaticMetadata(_ image: UIImage? = nil) -> NowPlayableStaticMetadata {
+        let content = currentProgram ?? self
+        let isAudio = mediaType == .audio || (mediaType == nil && (type == .audio || type == .audioBook || channelType == .radio))
+
+        func joined(_ texts: [String?], separator: String = ", ") -> String? {
+            texts.compactMap { $0?.nilIfBlank }.joined(separator: separator).nilIfBlank
+        }
+
+        let artist: String? = if content.type == .episode {
+            joined([content.seriesName, content.seasonEpisodeLocator?.displayTitle], separator: " · ")
+        } else if currentProgram != nil {
+            name?.nilIfBlank
+        } else if isAudio {
+            joined((content.artists ?? []).map(Optional.some))
+        } else {
+            nil
+        }
+
+        return .init(
+            mediaType: isAudio ? .audio : .video,
+            isLiveStream: isLiveStream,
+            title: content.name?.nilIfBlank ?? name?.nilIfBlank ?? L10n.unknown,
+            artist: artist,
+            artwork: image.map { image in MPMediaItemArtwork(boundsSize: image.size) { _ in image }},
+            albumArtist: isAudio ? content.albumArtist?.nilIfBlank ?? joined((content.albumArtists ?? []).map(\.name)) : nil,
+            albumTitle: isAudio ? content.album?.nilIfBlank : nil,
+            overview: (RichText(currentProgram?.overview) ?? RichText(overview))?.plainText,
+            contentRating: content.officialRating?.nilIfBlank ?? officialRating?.nilIfBlank,
+            genre: joined((content.genres ?? genres ?? []).map(Optional.some))
+        )
+    }
+
+    var birthday: Date? {
+        guard type == .person else { return nil }
+
+        return premiereDate
+    }
+
+    var birthplace: String? {
+        guard type == .person else { return nil }
+
+        return productionLocations?.first { $0.isNotEmpty }
+    }
+
+    var deathday: Date? {
+        guard type == .person else { return nil }
+
+        return endDate
+    }
+
+    var episodeLocator: EpisodeLocator? {
+        guard let episodeNo = indexNumber else { return nil }
+
+        return EpisodeLocator(season: nil, episode: episodeNo, end: indexNumberEnd)
+    }
+
+    /// Merges crew credits
+    var mergedPeople: [BaseItemPerson]? {
+        guard let people else { return nil }
+
+        let crew = Dictionary(grouping: people.filter(\.isCrew), by: \.id)
+        var seen: Set<String> = []
+
+        return people.compactMap { person in
+            guard person.isCrew, let id = person.id, let credits = crew[id], credits.count > 1 else {
+                return person
+            }
+            guard seen.insert(id).inserted else { return nil }
+
+            let roles = credits.compactMap(\.role)
+                .filter(\.isNotEmpty)
+                .uniqued()
+                .joined(separator: " / ")
+
+            var person = person
+            person.role = roles.isEmpty ? nil : roles
+
+            return person
+        }
+    }
+
+    var itemGenres: [ItemGenre]? {
+        guard let genres else { return nil }
+
+        return genres.map(ItemGenre.init)
+    }
+
+    /// Differs from `isLive` to indicate an item
+    /// would be streaming from a live source.
+    var isLiveStream: Bool {
+        channelType == .tv || channelType == .radio
+    }
+
+    var isAiring: Bool {
+        if let currentProgram {
+            return currentProgram.isAiring
+        }
+
+        guard let startDate, let endDate else { return false }
+
+        return startDate <= .now && .now <= endDate
+    }
+
+    /// Whether the item has independent playable content, similar
+    /// to if an item can provide its own media sources.
+    ///
+    /// ie: A movie and an episode can be directly played,
+    ///     but a series is not as its episodes are playable.
+    var isPlayable: Bool {
+        guard !isMissing else { return false }
+
+        return switch type {
+        case .series, .season, .boxSet, .collectionFolder, .userView, .folder:
+            false
+        default:
+            true
+        }
+    }
+
+    @MainActor
+    var nowPlayingImageSources: [ImageSource] {
+        let content = currentProgram ?? self
+
+        let portraitEnvironment = Environment(
+            maxWidth: PosterDisplayType.Size.small.width(for: .portrait),
+            quality: PosterDisplayType.Size.small.quality,
+            useParent: true
+        )
+
+        @ImageSourceBuilder
+        var portraitSources: [ImageSource] {
+            if content.type == .episode {
+                content.imageSource(
+                    .primary,
+                    itemID: content.parentPrimaryImageItemID,
+                    tag: content.parentPrimaryImageTag,
+                    environment: portraitEnvironment
+                )
+
+                content.imageSource(
+                    .primary,
+                    itemID: content.seriesID,
+                    tag: content.seriesPrimaryImageTag,
+                    environment: portraitEnvironment
+                )
+            }
+
+            let hasPortraitPrimary = content.primaryImageAspectRatio.map { $0 > 0 && $0 < 1 }
+                ?? (content.preferredPosterDisplayType == .portrait)
+
+            if hasPortraitPrimary {
+                content.imageSource(.primary, itemID: content.id, environment: portraitEnvironment)
+            }
+
+            if content.type != .episode, content.preferredPosterDisplayType != .square {
+                content.imageSource(
+                    .primary,
+                    itemID: content.seriesID,
+                    tag: content.seriesPrimaryImageTag,
+                    environment: portraitEnvironment
+                )
+
+                content.imageSource(
+                    .primary,
+                    itemID: content.parentPrimaryImageItemID,
+                    tag: content.parentPrimaryImageTag,
+                    environment: portraitEnvironment
+                )
+            }
+        }
+
+        let sources = content.imageSources(
+            for: content.preferredPosterDisplayType,
+            size: .small,
+            environment: .init(useParent: true)
+        )
+
+        let fallback = currentProgram == nil ? [] : imageSources(
+            for: content.preferredPosterDisplayType,
+            size: .small,
+            environment: .init(useParent: true)
+        )
+
+        return Array((portraitSources + sources + fallback).uniqued())
+    }
+
+    @MainActor
+    func getNowPlayingImage() async -> UIImage? {
+        let content = currentProgram ?? self
+
+        guard let firstImage = await ImagePipeline.Swiftfin.other.loadFirstImage(from: nowPlayingImageSources) else {
+            let failedSystemContentView = SystemImageContentView(
+                systemName: systemImage
+            )
+            .posterStyle(content.preferredPosterDisplayType)
+            .frame(width: 400)
+
+            return ImageRenderer(content: failedSystemContentView).uiImage
+        }
+
+        let displayType: PosterDisplayType = firstImage.size.height > firstImage.size.width ? .portrait : content.preferredPosterDisplayType
+
+        let image = Image(uiImage: firstImage)
+            .resizable()
+
+        let transformedImage = ZStack {
+            Rectangle()
+                .fill(Color.secondarySystemFill)
+
+            content.transform(image: image, displayType: displayType)
+        }
+        .posterAspectRatio(displayType, contentMode: .fit)
+        .frame(width: 400)
+
+        return ImageRenderer(content: transformedImage).uiImage
+    }
+
+    @MainActor
+    func getPlaybackIntent(userSession: UserSession?) -> PlaybackIntent? {
+        getPlaybackIntent(userSession: userSession, configuration: .init())
+    }
+
+    @MainActor
+    func getPlaybackIntent(
+        userSession: UserSession?,
+        configuration: MediaPlaybackConfiguration
+    ) -> PlaybackIntent? {
+        if type == .program, !isAiring || userSession == nil {
+            return nil
+        }
+
+        return PlaybackIntent(item: self, configuration: configuration)
+    }
+
+    @MainActor
+    func getChannel(
+        for program: BaseItemDto,
+        userSession: UserSession
+    ) async throws -> BaseItemDto? {
+        guard type == .program else { return nil }
+
+        var parameters = Paths.GetItemsParameters()
+        parameters.ids = program.channelID.flatMap { [$0] }
+
+        let request = Paths.getItems(parameters: parameters)
+        let response = try await userSession.send(request)
+
+        return response.value.items?.first
+    }
+
+    var runtime: Duration? {
+        guard let ticks = runTimeTicks, ticks > 0 else { return nil }
+
+        return Duration.ticks(ticks)
+    }
+
+    var startSeconds: Duration? {
+        guard let ticks = userData?.playbackPositionTicks else { return nil }
+
+        return Duration.ticks(ticks)
+    }
+
+    var seasonEpisodeLocator: EpisodeLocator? {
+        guard let seasonNo = parentIndexNumber, let episodeNo = indexNumber else { return nil }
+
+        return EpisodeLocator(season: seasonNo, episode: episodeNo, end: indexNumberEnd)
+    }
+
+    // MARK: Calculations
+
+    var progressDuration: Duration? {
+        if let currentProgram {
+            return currentProgram.progressDuration
+        }
+
+        if let playbackPositionTicks = userData?.playbackPositionTicks,
+           let runTimeTicks,
+           playbackPositionTicks > 0,
+           runTimeTicks > 0 {
+            return .ticks(max(0, runTimeTicks - playbackPositionTicks))
+        } else if isAiring, let startDate {
+            return .seconds(Date.now.timeIntervalSince(startDate))
+        } else {
+            return nil
+        }
+    }
+
+    var programDuration: TimeInterval? {
+        guard let startDate, let endDate else { return nil }
+
+        return endDate.timeIntervalSince(startDate)
+    }
+
+    var programProgress: Double? {
+        guard let startDate, let endDate else { return nil }
+
+        let length = endDate.timeIntervalSince(startDate)
+        let progress = Date.now.timeIntervalSince(startDate)
+
+        return progress / length
+    }
+
+    func programProgress(relativeTo other: Date) -> Double? {
+        guard let startDate, let endDate else { return nil }
+
+        let length = endDate.timeIntervalSince(startDate)
+        let progress = other.timeIntervalSince(startDate)
+
+        return progress / length
+    }
+
+    var progressPercentage: Double? {
+        if let currentProgram {
+            return currentProgram.progressPercentage
+        }
+
+        if isAiring, let startDate, let endDate {
+            let length = endDate.timeIntervalSince(startDate)
+            guard length > 0 else { return nil }
+
+            return clamp(
+                Date.now.timeIntervalSince(startDate) / length,
+                min: 0,
+                max: 1
+            )
+        }
+
+        guard let playedPercentage = userData?.playedPercentage, playedPercentage > 0 else {
+            return nil
+        }
+
+        return playedPercentage / 100
+    }
+
+    var subtitleStreams: [MediaStream] {
+        mediaStreams?.filter { $0.type == .subtitle } ?? []
+    }
+
+    var audioStreams: [MediaStream] {
+        mediaStreams?.filter { $0.type == .audio } ?? []
+    }
+
+    var videoStreams: [MediaStream] {
+        mediaStreams?.filter { $0.type == .video } ?? []
+    }
+
+    var isRecording: Bool {
+        if let currentProgram {
+            return currentProgram.isRecording
+        }
+
+        return timerID != nil
+    }
+
+    // MARK: Missing and Unaired
+
+    var isMissing: Bool {
+        locationType == .virtual
+    }
+
+    var isUnaired: Bool {
+        if let startDate {
+            return startDate > Date.now
+        }
+
+        if let premiereDate {
+            return premiereDate > Date.now
+        }
+
+        return false
+    }
+
+    var hasAired: Bool {
+        guard let startDate, let endDate else { return false }
+
+        return startDate <= Date.now && endDate < Date.now
+    }
+
+    var airDateLabel: String? {
+        guard let premiereDateFormatted = premiereDateLabel else { return nil }
+
+        return L10n.airWithDate(premiereDateFormatted)
+    }
+
+    var premiereDateLabel: String? {
+        guard let premiereDate else { return nil }
+
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .medium
+
+        return dateFormatter.string(from: premiereDate)
+    }
+
+    var premiereDateYear: String? {
+        guard let premiereDate else { return nil }
+
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "YYYY"
+
+        return dateFormatter.string(from: premiereDate)
+    }
+
+    var hasExternalLinks: Bool {
+        guard let externalURLs else { return false }
+
+        return externalURLs.isNotEmpty
+    }
+
+    var hasRatings: Bool {
+        [
+            criticRating,
+            communityRating,
+        ].contains { $0 != nil }
+    }
+
+    // MARK: Chapter Images
+
+    func fullChapterInfo(using client: JellyfinClient) -> [ChapterInfo.FullInfo] {
+        (chapters ?? [])
+            .enumerated()
+            .compacted(using: \.element.startPositionTicks)
+            .sorted(using: \.element.startPositionTicks)
+            .map { i, chapter in
+                guard let imageTag = chapter.imageTag, imageTag.isNotEmpty else {
+                    return .init(chapterInfo: chapter)
+                }
+
+                let parameters = Paths.GetItemImageParameters(
+                    maxWidth: 500,
+                    quality: 90,
+                    tag: imageTag,
+                    imageIndex: i
+                )
+
+                let request = Paths.getItemImage(
+                    itemID: id ?? "",
+                    imageType: ImageType.chapter.rawValue,
+                    parameters: parameters
+                )
+
+                return .init(
+                    chapterInfo: chapter,
+                    imageSource: .init(url: client.url(with: request))
+                )
+            }
+    }
+
+    /// Returns `originalTitle` if it is not the same as `displayTitle`
+    var alternateTitle: String? {
+        originalTitle != displayTitle ? originalTitle : nil
+    }
+
+    /// Can this `BaseItemDto` be played
+    @MainActor
+    var presentPlayButton: Bool {
+        guard Container.shared.currentUserSession()?.userData.policy?.enableMediaPlayback == true else { return false }
+
+        switch type {
+        case .audio, .audioBook, .book, .channel, .channelFolderItem, .episode,
+             .movie, .liveTvChannel, .liveTvProgram, .musicAlbum, .musicArtist, .musicVideo, .playlist,
+             .program, .recording, .season, .series, .trailer, .tvChannel, .tvProgram, .video:
+            return true
+        default:
+            return false
+        }
+    }
+
+    @MainActor
+    var canShuffle: Bool {
+        guard id?.nilIfBlank != nil,
+              !isMissing,
+              Container.shared.currentUserSession()?.userData.policy?.enableMediaPlayback == true
+        else { return false }
+
+        switch type {
+        case .series, .season, .boxSet:
+            return true
+
+        case .collectionFolder, .userView, .folder:
+            switch collectionType {
+            case .none, .movies, .tvshows, .boxsets, .homevideos, .musicvideos, .folders:
+                return true
+            default:
+                return false
+            }
+
+        default:
+            return false
+        }
+    }
+
+    /// Can this `BaseItemDto` be favorited
+    var canBeFavorited: Bool {
+        switch type {
+        case .program, .liveTvProgram, .tvProgram:
+            false
+        default:
+            true
+        }
+    }
+
+    /// Can this `BaseItemDto` be mark as played
+    var canBePlayed: Bool {
+        switch type {
+        case .audio, .audioBook, .book, .boxSet, .channelFolderItem, .collectionFolder, .episode, .manualPlaylistsFolder,
+             .movie, .musicAlbum, .musicArtist, .musicVideo, .playlist, .playlistsFolder, .recording, .season,
+             .series, .trailer, .video:
+            true
+        default:
+            false
+        }
+    }
+
+    /// Can this `BaseItemDto` be recorded
+    @MainActor
+    var canBeRecorded: Bool {
+        guard Container.shared.currentUserSession()?.userData.policy?.enableLiveTvManagement == true else { return false }
+
+        switch type {
+        case .channel, .liveTvChannel, .tvChannel:
+            return true
+        case .program, .liveTvProgram, .tvProgram:
+            return (endDate ?? .distantPast) > Date()
+        default:
+            return false
+        }
+    }
+
+    /// Label for the parent's type
+    var parentLabel: Text? {
+        switch type {
+        case .audio:
+            Text(L10n.album)
+        case .episode, .season:
+            Text(L10n.series)
+        case .musicAlbum:
+            Text(L10n.artist)
+        default:
+            nil
+        }
+    }
+
+    var firstTagline: String? {
+        taglines?.lazy.compactMap(\.nilIfBlank).first
+    }
+
+    var parentTitle: Text? {
+        switch type {
+        case .audio:
+            album?.displayText
+        case .episode, .season:
+            seriesName?.displayText
+        case .musicAlbum:
+            albumArtist?.displayText
+        case .liveTvProgram, .program, .tvProgram:
+            channelName?.displayText
+        default:
+            nil
+        }
+    }
+
+    var parentRootID: String? {
+        switch type {
+        case .episode:
+            seriesID
+        default:
+            parentID
+        }
+    }
+
+    /// Does this `BaseItemDto` have `Genres`, `People`, `Studios`, or `Tags`
+    var hasComponents: Bool {
+        switch type {
+        case .audio, .audioBook, .book, .boxSet, .channelFolderItem, .collectionFolder, .episode, .manualPlaylistsFolder, .movie,
+             .liveTvProgram, .musicAlbum, .musicArtist, .musicVideo, .playlist, .playlistsFolder, .program, .recording, .season,
+             .series, .trailer, .tvProgram, .video:
+            true
+        default:
+            false
+        }
+    }
+
+    var withoutUserData: BaseItemDto {
+        with(self) {
+            $0.currentProgram = currentProgram?.withoutUserData
+            $0.userData = nil
+        }
+    }
+}

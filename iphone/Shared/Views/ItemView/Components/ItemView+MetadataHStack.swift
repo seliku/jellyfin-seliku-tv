@@ -1,0 +1,43 @@
+//
+// Swiftfin is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, you can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) 2026 Jellyfin & Jellyfin Contributors
+//
+
+import JellyfinAPI
+import SwiftUI
+
+extension ItemView {
+
+    struct MetadataHStack: View {
+
+        @SharedBaseItem
+        var item: BaseItemDto
+
+        @ContentBuilder
+        var body: some View {
+            DotHStack {
+                if let firstGenre = item.genres?.first {
+                    Text(firstGenre)
+                }
+
+                if let premiereYear = item.premiereDateYear {
+                    Text(premiereYear)
+                }
+
+                if let runtime = item.runtime {
+                    Text(runtime, format: .hourMinuteAbbreviated)
+                }
+
+                if let locator = item.seasonEpisodeLocator {
+                    locator.displayText
+                }
+            }
+            .font(.caption)
+            .fontWeight(.semibold)
+            .foregroundStyle(.secondary)
+        }
+    }
+}

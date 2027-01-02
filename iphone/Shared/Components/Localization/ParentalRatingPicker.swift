@@ -1,0 +1,63 @@
+//
+// Swiftfin is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, you can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) 2026 Jellyfin & Jellyfin Contributors
+//
+
+import JellyfinAPI
+import SwiftUI
+
+struct ParentalRatingPicker: View {
+
+    @State
+    private var viewModel: PagingLibraryViewModel<ParentalRatingLibrary>
+
+    private let selection: Binding<String?>
+    private let title: Text
+
+    init(_ title: some Displayable, name: Binding<String?>) {
+        self.selection = name
+        self.title = title.displayText
+        self.viewModel = .init(library: .init())
+    }
+
+    private var currentParentalRating: ParentalRating? {
+        viewModel.elements.first(property: \.name, equalTo: selection.wrappedValue)
+    }
+
+    @ContentBuilder
+    private var picker: some View {
+        Picker(
+            title,
+            sources: viewModel.elements,
+            selection: selection.map(
+                getter: { name in viewModel.elements.first(property: \.name, equalTo: name) },
+                setter: { rating in rating?.name }
+            )
+        )
+    }
+
+    @ContentBuilder
+    var body: some View {
+        Group {
+            #if os(tvOS)
+            ListRowMenu(
+                title,
+                subtitle: currentParentalRating
+            ) {
+                picker
+            }
+            .menuStyle(.borderlessButton)
+            .listRowInsets(.zero)
+            #else
+            picker
+            #endif
+        }
+        .enabled(viewModel.state == .content)
+        .onFirstAppear {
+            viewModel.refresh()
+        }
+    }
+}

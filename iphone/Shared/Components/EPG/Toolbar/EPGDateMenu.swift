@@ -1,0 +1,35 @@
+//
+// Swiftfin is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, you can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) 2026 Jellyfin & Jellyfin Contributors
+//
+
+import SwiftUI
+
+struct EPGDateMenu: View {
+
+    let viewModel: EPGViewModel
+
+    private var selection: Binding<Date> {
+        Binding(
+            get: { viewModel.selectedDate },
+            set: {
+                viewModel.setDate(date: $0)
+            }
+        )
+    }
+
+    @ContentBuilder
+    var body: some View {
+        Menu(L10n.date, systemImage: "calendar") {
+            Picker(L10n.date, selection: selection) {
+                ForEach(viewModel.availableDates, id: \.self) { date in
+                    Text(date, format: .guideDate())
+                        .tag(date)
+                }
+            }
+        }
+    }
+}
